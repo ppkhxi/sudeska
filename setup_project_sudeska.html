@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sudeska – Setup Project KoboToolbox</title>
+  <script src="lib/xlsx.full.min.js"></script>
+  <script src="lib/FileSaver.min.js"></script>
+  <script src="project_manager.js"></script>
+  <style>
+    :root {
+      --brand: #1a7f4b;
+      --brand-dark: #14633b;
+      --brand-soft: #eaf4ee;
+      --brand-line: #cbe3d5;
+      --ink: #1f2933;
+      --ink-soft: #4b5563;
+      --muted: #6b7280;
+      --line: #e3e7ea;
+      --field-line: #d3d9de;
+      --surface: #ffffff;
+      --canvas: #f5f7f6;
+      --danger: #b3261e;
+      --danger-soft: #fdeceb;
+      --danger-line: #f3c9c6;
+      --warn: #8a5a00;
+      --warn-soft: #fdf6e6;
+      --warn-line: #ecd9a8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ---------- Page header ---------- */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 28px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    header .logo {
+      display: grid; place-items: center;
+      width: 34px; height: 34px; flex-shrink: 0;
+      border-radius: 6px;
+      background: var(--brand); color: #fff;
+      font-size: 0.95rem; font-weight: 700;
+    }
+    header h1 { font-size: 1rem; font-weight: 600; color: var(--ink); }
+    header p  { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .container { max-width: 960px; margin: 24px auto; padding: 0 20px 48px; }
+
+    /* ---------- Card ---------- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 20px 24px 24px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.95rem; font-weight: 600; color: var(--ink);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px; margin-bottom: 18px;
+    }
+    .step-badge {
+      background: var(--brand-soft); color: var(--brand-dark);
+      border-radius: 5px; width: 24px; height: 24px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.76rem; font-weight: 700; flex-shrink: 0;
+    }
+    .sub-head {
+      font-size: 0.78rem; font-weight: 700; color: var(--brand-dark);
+      text-transform: uppercase; letter-spacing: .4px;
+      margin: 24px 0 12px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-note { font-size: 0.83rem; color: var(--muted); margin-bottom: 16px; }
+
+    /* ---------- Form ---------- */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-bottom: 14px; }
+    .form-grid.cols3 { grid-template-columns: 2fr 1fr 1fr; }
+    .form-grid.even3 { grid-template-columns: 1fr 1fr 1fr; }
+    .form-grid.col1  { grid-template-columns: 1fr; }
+    @media(max-width:700px){
+      .form-grid,.form-grid.cols3,.form-grid.even3,.form-grid.col1 { grid-template-columns:1fr; }
+    }
+
+    .field label {
+      display: block; font-size: 0.8rem; font-weight: 600;
+      color: var(--ink-soft); margin-bottom: 5px;
+    }
+    .field input[type=text],
+    .field textarea,
+    .field select {
+      width: 100%; padding: 8px 11px;
+      border: 1px solid var(--field-line); border-radius: 6px;
+      font-size: 0.875rem; color: var(--ink); background: #fff;
+      font-family: inherit;
+      transition: border-color .12s, box-shadow .12s;
+    }
+    .field select { cursor: pointer; }
+    .field textarea { resize: vertical; min-height: 96px; line-height: 1.55; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none; border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(26,127,75,.13);
+    }
+    .field .hint { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .field .hint code, .steps-list code, .file-list code {
+      background: var(--canvas); padding: 1px 5px; border-radius: 3px;
+      font-size: 0.73rem; color: var(--brand-dark);
+      font-family: Consolas, monospace;
+    }
+    .req { color: var(--danger); font-weight: 400; }
+    .tol-formula { font-size: 0.74rem; margin-top: 3px; color: var(--muted); }
+
+    /* ---------- Buttons ---------- */
+    .btn-sm {
+      border-radius: 6px; padding: 6px 13px; cursor: pointer;
+      font-family: inherit; font-size: 0.8rem; font-weight: 600;
+      border: 1px solid var(--field-line);
+      background: #fff; color: var(--ink-soft);
+      transition: background-color .12s, border-color .12s;
+    }
+    .btn-sm:hover { background: var(--canvas); border-color: #bcc4cb; color: var(--ink); }
+    .btn-sm.primary {
+      background: var(--brand); border-color: var(--brand); color: #fff;
+    }
+    .btn-sm.primary:hover {
+      background: var(--brand-dark); border-color: var(--brand-dark); color: #fff;
+    }
+    .btn-sm.danger { color: var(--danger); }
+    .btn-sm.danger:hover { background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger); }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+    .btn-generate {
+      width: 100%; background: var(--brand); color: #fff;
+      border: 1px solid var(--brand); border-radius: 6px;
+      padding: 12px 24px; font-family: inherit;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      transition: background-color .12s, border-color .12s;
+    }
+    .btn-generate:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+
+    /* ---------- Draft bar ---------- */
+    .draft-bar {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+      padding: 12px 18px; margin-bottom: 16px;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 0.82rem; color: var(--ink-soft);
+    }
+    .draft-bar .draft-label { flex: 1; min-width: 160px; font-weight: 600; }
+    .draft-bar .draft-label span { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 0.78rem; }
+    .btn-draft {
+      border-radius: 6px; padding: 6px 13px; cursor: pointer;
+      font-family: inherit; font-size: 0.8rem; font-weight: 600;
+      border: 1px solid var(--field-line);
+      background: #fff; color: var(--ink-soft);
+      transition: background-color .12s, border-color .12s;
+    }
+    .btn-draft:hover { background: var(--canvas); border-color: #bcc4cb; }
+    .btn-draft.save { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn-draft.save:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+    .btn-draft.reset { color: var(--danger); }
+    .btn-draft.reset:hover { background: var(--danger-soft); border-color: var(--danger-line); }
+
+    /* ---------- CSV upload ---------- */
+    .upload-area {
+      border: 1px dashed var(--brand-line); border-radius: 8px;
+      background: var(--brand-soft); padding: 24px 20px; text-align: center;
+      cursor: pointer; transition: border-color .12s, background .12s;
+    }
+    .upload-area.small { padding: 16px; }
+    .upload-area:hover, .upload-area.drag { border-color: var(--brand); background: #e0efe6; }
+    .upload-area p { font-size: 0.85rem; color: var(--ink-soft); margin: 3px 0; }
+    .upload-area strong { color: var(--brand-dark); }
+    .upload-area code {
+      font-size: 0.78rem; color: var(--muted); font-family: Consolas, monospace;
+      background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 4px;
+    }
+    #csv_input { display: none; }
+
+    .format-hint {
+      background: var(--canvas); border: 1px solid var(--line); border-radius: 6px;
+      padding: 10px 14px; font-size: 0.78rem; color: var(--ink-soft);
+      margin-top: 12px; font-family: Consolas, monospace; line-height: 1.7;
+    }
+    .format-hint b { color: var(--ink); font-family: "Segoe UI", Tahoma, sans-serif; }
+
+    /* ---------- Table ---------- */
+    .tbl-wrap {
+      margin-top: 14px; max-height: 340px; overflow: auto;
+      border: 1px solid var(--line); border-radius: 6px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    thead th {
+      background: var(--canvas); color: var(--ink-soft);
+      position: sticky; top: 0; z-index: 1;
+      padding: 9px 12px; text-align: left; font-weight: 600; white-space: nowrap;
+      border-bottom: 1px solid var(--line);
+    }
+    tbody td { padding: 8px 12px; border-bottom: 1px solid #eef1f3; color: var(--ink-soft); }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: var(--brand-soft); }
+    .td-no { width: 44px; text-align: center; color: var(--muted); }
+
+    /* ---------- Chips ---------- */
+    .chip {
+      font-size: 0.8rem; border-radius: 5px; padding: 5px 12px;
+      display: inline-block; margin: 10px 8px 0 0; font-weight: 600;
+    }
+    .chip.ok   { color: var(--brand-dark); background: var(--brand-soft); border: 1px solid var(--brand-line); }
+    .chip.info { color: var(--ink-soft);   background: var(--canvas);     border: 1px solid var(--line); }
+    .chip.warn { color: var(--warn);       background: var(--warn-soft);  border: 1px solid var(--warn-line); }
+
+    /* ---------- Info boxes ---------- */
+    .tol-box {
+      background: var(--canvas); border: 1px solid var(--line); border-radius: 6px;
+      padding: 10px 14px; font-size: 0.82rem; color: var(--ink-soft);
+    }
+    .tol-box strong { font-size: 0.95rem; color: var(--ink); }
+    .tol-box b { color: var(--ink); }
+
+    .output-box {
+      display: none;
+      background: var(--brand-soft); border: 1px solid var(--brand-line);
+      border-radius: 8px; padding: 16px 20px; margin-top: 18px;
+    }
+    .output-box h3 { color: var(--brand-dark); font-size: 0.92rem; font-weight: 600; margin-bottom: 12px; }
+    .file-list { list-style: none; padding: 0; }
+    .file-list li {
+      padding: 8px 12px; background: #fff; border-radius: 6px;
+      margin-bottom: 6px; font-size: 0.83rem; border: 1px solid var(--brand-line);
+      color: var(--ink-soft);
+    }
+    .file-list strong { color: var(--ink); }
+    .output-note { font-size: 0.82rem; color: var(--ink-soft); margin-bottom: 10px; }
+    .output-note.next { color: var(--brand-dark); font-weight: 600; margin: 16px 0 6px; }
+
+    .steps-list { counter-reset: step; list-style: none; padding: 0; margin-top: 8px; }
+    .steps-list li {
+      counter-increment: step;
+      padding: 7px 0 7px 30px; font-size: 0.83rem; color: var(--ink-soft);
+      border-bottom: 1px solid var(--brand-line); position: relative;
+    }
+    .steps-list li:last-child { border-bottom: none; }
+    .steps-list li::before {
+      content: counter(step) ".";
+      position: absolute; left: 6px; top: 7px;
+      color: var(--brand-dark); font-weight: 700; font-size: 0.8rem;
+    }
+
+    .error-msg {
+      color: var(--danger); background: var(--danger-soft);
+      border: 1px solid var(--danger-line); border-radius: 6px;
+      padding: 10px 14px; font-size: 0.83rem; margin-top: 12px; display: none;
+    }
+
+    /* ---------- Validation ---------- */
+    .field input.invalid, .field select.invalid {
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 0 3px rgba(179,38,30,.12) !important;
+    }
+    .field .err-hint { font-size: 0.75rem; color: var(--danger); margin-top: 4px; display: none; }
+    .field input.invalid ~ .err-hint,
+    .field select.invalid ~ .err-hint { display: block; }
+
+    /* ---------- Collapsible ---------- */
+    details.lipat {
+      border: 1px solid var(--line); border-radius: 8px;
+      background: var(--surface); margin-bottom: 10px; overflow: hidden;
+    }
+    details.lipat > summary {
+      cursor: pointer; padding: 10px 14px; list-style: none;
+      font-size: 0.84rem; font-weight: 600; color: var(--ink);
+      background: var(--canvas);
+      display: flex; align-items: center; gap: 8px; user-select: none;
+    }
+    details.lipat > summary::-webkit-details-marker { display: none; }
+    details.lipat > summary::before {
+      content: '\25B8'; font-size: 0.8rem; color: var(--brand);
+      display: inline-block; transition: transform .15s; flex-shrink: 0;
+    }
+    details.lipat[open] > summary::before { transform: rotate(90deg); }
+    details.lipat > summary:hover { background: #edf0f1; }
+    details.lipat > summary .ringkas-info { font-weight: 400; color: var(--muted); }
+    details.lipat .lipat-isi { padding: 16px 14px; }
+
+    /* ---------- Dasar hukum rows ---------- */
+    .dh-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .dh-row .dh-num { font-size: 0.78rem; font-weight: 700; color: var(--muted); min-width: 26px; }
+    .dh-row input {
+      flex: 1; padding: 8px 11px; border: 1px solid var(--field-line);
+      border-radius: 6px; font-size: 0.875rem; background: #fff;
+      color: var(--ink); font-family: inherit;
+      transition: border-color .12s, box-shadow .12s;
+    }
+    .dh-row input:focus {
+      outline: none; border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(26,127,75,.13);
+    }
+
+    /* Saat di-embed dalam shell SUDESKA, sembunyikan header agar tidak dobel */
+    html.embedded header, html.embedded .head { display: none; }
+    html.embedded .container, html.embedded .body { margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">S</div>
+  <div>
+    <h1>Sudeska – Setup Project KoboToolbox</h1>
+    <p>Siapkan XLSForm dan data insker dalam satu langkah — hasil XLSX siap upload ke Kobo</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- DRAFT BAR -->
+  <div class="draft-bar">
+    <div class="draft-label">Draft Otomatis<span id="draft_time">– belum ada draft tersimpan</span></div>
+    <button class="btn-draft save"  onclick="saveDraft()">Simpan Draft</button>
+    <button class="btn-draft load"  onclick="loadDraft()">Muat Draft</button>
+    <button class="btn-draft reset" onclick="resetForm()">Reset Form</button>
+  </div>
+
+  <!-- PROJECT SELECTOR -->
+  <div class="card">
+    <div class="card-title"><span class="step-badge">0</span> Pilih Project</div>
+    <div class="form-grid col1">
+      <div class="field">
+        <label>Project <span class="req">*</span></label>
+        <select id="pilih_project" onchange="loadProjectFromSelector()">
+          <option value="">-- Buat Project Baru --</option>
+        </select>
+        <div class="hint">Pilih project yang ada, atau buat baru</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="card">
+    <div class="card-title"><span class="step-badge">1</span> Informasi Project</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Nama Project <span class="req">*</span></label>
+        <input type="text" id="nama_project" placeholder="Contoh: SPV TBT PS LMDH Restu Bumi 2026" oninput="autoSaveDraft();validateField(this)">
+        <div class="hint">Jadi judul form dan nama file XLSX</div>
+        <div class="err-hint">Nama Project wajib diisi</div>
+      </div>
+      <div class="field">
+        <label>Nama Pemegang Persetujuan <span class="req">*</span></label>
+        <input type="text" id="nama_kth" placeholder="Contoh: Restu Bumi" oninput="autoSaveDraft();validateField(this)">
+        <div class="hint">Nama saja, tanpa bentuk lembaga</div>
+        <div class="err-hint">Nama pemegang wajib diisi</div>
+      </div>
+    </div>
+    <div class="form-grid even3">
+      <div class="field">
+        <label>Bentuk Pemegang</label>
+        <select id="bentuk_pemegang" onchange="autoSaveDraft()">
+          <option value="LMDH" selected>LMDH</option>
+          <option value="KTH">KTH</option>
+          <option value="LPHD">LPHD</option>
+          <option value="Gapoktanhut">Gapoktanhut</option>
+          <option value="KUPS">KUPS</option>
+          <option value="Koperasi">Koperasi</option>
+          <option value="Kelompok Tani">Kelompok Tani</option>
+        </select>
+        <div class="hint">Ditulis di depan nama pada naskah BA</div>
+      </div>
+      <div class="field">
+        <label>Skala Peta <span class="req">*</span></label>
+        <select id="skala" onchange="updateToleransi();autoSaveDraft()">
+          <option value="1000">1 : 1.000</option>
+          <option value="2500">1 : 2.500</option>
+          <option value="5000" selected>1 : 5.000</option>
+          <option value="10000">1 : 10.000</option>
+          <option value="25000">1 : 25.000</option>
+          <option value="50000">1 : 50.000</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Zona UTM <span class="req">*</span></label>
+        <select id="utm_zone" onchange="autoSaveDraft()">
+          <option value="48">48S – Banten / Jakarta / Jabar</option>
+          <option value="49" selected>49S – Jabar / Jateng / Jatim</option>
+          <option value="50">50S – Jatim / Bali</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid col1">
+      <div class="field">
+        <label>Toleransi Otomatis</label>
+        <div class="tol-box">
+          <strong id="tol_display">1.50 m</strong>
+          <div class="tol-formula">= 0.3 mm di peta × skala ÷ 1000</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card">
+    <div class="card-title"><span class="step-badge">2</span> Data Titik PAL Insker</div>
+
+    <div class="upload-area" id="upload_area" onclick="document.getElementById('csv_input').click()"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)">
+            <p><strong>Klik untuk pilih file CSV</strong> atau drag &amp; drop ke sini</p>
+      <p>Format: <code>No, Urut, Pal, X, Y, keterangan, Poligon</code></p>
+    </div>
+    <input type="file" id="csv_input" accept=".csv" onchange="loadCSV(this.files[0])">
+
+    <div class="format-hint">
+      <b>Format CSV yang diharapkan (baris pertama = header):</b><br>
+      No , Urut , Pal , X , Y , keterangan , Poligon<br>
+      1 , 1 , RB.1=B.HP , 400387.54 , 9220437.51 , Batas Luar , 1<br>
+      2 , 2 , RB.2 , 400446.37 , 9220512.19 , , 1<br>
+    </div>
+
+    <div id="preview_area" style="display:none">
+      <div id="csv_chips"></div>
+      <div style="margin-top:10px">
+        <button class="btn-sm danger" onclick="clearCSV()">Hapus &amp; upload ulang</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th class="td-no">No</th>
+            <th>Urut</th>
+            <th>PAL</th>
+            <th>X Insker (m)</th>
+            <th>Y Insker (m)</th>
+            <th>Keterangan</th>
+            <th>Poligon</th>
+          </tr></thead>
+          <tbody id="pal_preview"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card">
+    <div class="card-title"><span class="step-badge">3</span> Data Instruksi Kerja &amp; Naskah BA</div>
+    <p class="section-note">
+      Isi data dari Instruksi Kerja agar naskah BA dapat langsung final tanpa melengkapi manual.
+      Nilai di sini diekspor ke sheet <code>placeholder</code> untuk mengisi template DOCX.
+    </p>
+
+    <!-- A -->
+    <div class="sub-head">A. Deskripsi Judul (tempel dari Instruksi Kerja)</div>
+    <div class="form-grid col1">
+      <div class="field">
+        <label>Judul / Deskripsi pada Instruksi Kerja</label>
+        <textarea id="judul_bulk" style="min-height:160px" placeholder="Tempel judul dari Instruksi Kerja apa adanya, contoh:&#10;&#10;PENANDAAN BATAS&#10;AREAL IZIN PEMANFAATAN HUTAN PERHUTANAN SOSIAL&#10;ATAS NAMA LMDH RESTU BUMI&#10;PADA KAWASAN HUTAN PRODUKSI (HP) BAGIAN HUTAN KALIBODRI DI&#10;DESA KALICES DAN DESA SIDOKUMPUL KECAMATAN PATEAN DAN&#10;DESA SOJOMERTO KECAMATAN GEMUH, KABUPATEN KENDAL&#10;PROVINSI JAWA TENGAH&#10;LUAS : &#177; 111 HEKTAR PANJANG : &#177; 22.225,66 METER"></textarea>
+        <div class="hint">
+          Baris <code>INSTRUKSI KERJA</code>, <code>NOMOR &hellip;</code>, dan <code>TENTANG</code> dibuang otomatis.
+          Sertakan baris LUAS dan PANJANG agar ikut terbaca.
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn-sm primary" onclick="uraikanJudul()">&#10515; Uraikan Judul</button>
+      <button type="button" class="btn-sm danger" onclick="kosongkanJudul()">&#10005; Kosongkan</button>
+    </div>
+    <details class="lipat" id="judul_lipat" style="display:none">
+      <summary><span id="judul_ringkas">Hasil urai judul</span></summary>
+      <div class="lipat-isi" id="judul_hasil"></div>
+    </details>
+
+    <!-- B -->
+    <div class="sub-head">B. Dasar Hukum</div>
+    <div class="form-grid col1">
+      <div class="field">
+        <label>Tempel Sekaligus (copy-paste dari Instruksi Kerja)</label>
+        <textarea id="dh_bulk" placeholder="Tempel seluruh daftar dasar hukum di sini, satu butir per baris.&#10;Penomoran di awal baris (1. / 1) / - ) otomatis dibuang.&#10;&#10;Contoh:&#10;1. Peraturan Pemerintah Nomor 23 Tahun 2021 tentang Penyelenggaraan Kehutanan;&#10;2. Peraturan Menteri LHK Nomor 7 Tahun 2021 tentang Perencanaan Kehutanan;"></textarea>
+        <div class="hint">Jika seluruh teks menempel jadi satu baris, pemisah <code>;</code> dipakai otomatis</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn-sm primary" onclick="terapkanDasarHukumBulk()">⤓ Terapkan ke Daftar</button>
+      <button type="button" class="btn-sm" onclick="salinDaftarKeBulk()">⤒ Salin Daftar ke Kotak Tempel</button>
+    </div>
+
+    <details class="lipat" id="dh_lipat">
+      <summary><span id="dh_ringkas">Daftar dasar hukum</span></summary>
+      <div class="lipat-isi">
+        <div id="dasar_hukum_list"></div>
+        <div class="btn-row">
+          <button type="button" class="btn-sm primary" onclick="tambahDasarHukum()">+ Tambah Butir</button>
+          <button type="button" class="btn-sm danger" onclick="hapusDasarHukum()">− Hapus Terakhir</button>
+        </div>
+      </div>
+    </details>
+
+    <!-- C -->
+    <div class="sub-head">C. Pejabat Penandatangan</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Nama Pejabat</label>
+        <input type="text" id="ik_nama_pejabat" placeholder="Contoh: Ir. Moech Firman Fahada, M.P." oninput="autoSaveDraft()">
+      </div>
+      <div class="field">
+        <label>Jabatan</label>
+        <select id="ik_jabatan_pejabat" onchange="autoSaveDraft()">
+          <option value="">-- Pilih Jabatan --</option>
+          <option value="Kepala Balai">Kepala Balai</option>
+          <option value="PLH Kepala Balai">PLH Kepala Balai</option>
+          <option value="PLT Kepala Balai">PLT Kepala Balai</option>
+          <option value="Kepala Seksi PPKH">Kepala Seksi PPKH</option>
+          <option value="PLH Kepala Seksi PPKH">PLH Kepala Seksi PPKH</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid col1">
+      <div class="field">
+        <label>NIP</label>
+        <input type="text" id="ik_nip_pejabat" placeholder="Contoh: 19680215 199703 1 001" oninput="autoSaveDraft()">
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="card">
+    <div class="card-title"><span class="step-badge">4</span> Generate &amp; Download</div>
+    <p class="section-note">
+      Menghasilkan satu file XLSX berisi XLSForm (survey / choices / settings) plus tiga sheet data:
+      <code>data_ik</code>, <code>placeholder</code>, dan <code>data_pal</code>.
+    </p>
+    <button class="btn-generate" onclick="generate()">Generate Project</button>
+    <div class="error-msg" id="error_msg"></div>
+
+    <div class="output-box" id="output_box">
+      <h3>Project berhasil disimpan</h3>
+      <p class="output-note">Data project sudah tersimpan dan siap digunakan di Menu Proses & Monitoring.</p>
+      <ul class="file-list" id="file_list"></ul>
+      <p class="output-note next">Langkah selanjutnya:</p>
+      <ol class="steps-list">
+        <li>Ke Menu <strong>Proses dan Monitoring</strong> untuk membuat tautan petugas</li>
+        <li>Tautan akan dibagikan ke petugas lapangan via surat tugas</li>
+        <li>Hasil dari petugas otomatis masuk ke Menu <strong>Rekap Berita Acara</strong></li>
+      </ol>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+'use strict';
+
+// ═════════════════════════════════════════════
+// STATE & KONSTANTA
+// ═════════════════════════════════════════════
+const DRAFT_KEY = 'sudeska_draft';
+let palData = [];
+let palIssues = { duplikat: [], tanpaKoordinat: [] };
+let dhCount = 0;
+let autoSaveTimer = null;
+let inisialPalAuto = '';          // dideteksi dari CSV, dipakai sebagai prefix_pal
+let judulData = judulKosong();    // hasil urai kotak tempel judul
+
+const TEXT_IDS = ['nama_project','nama_kth','ik_nama_pejabat','ik_nip_pejabat'];
+const SELECT_IDS = ['bentuk_pemegang','skala','utm_zone','ik_jabatan_pejabat'];
+
+function val(id) {
+  const el = document.getElementById(id);
+  return el ? String(el.value).trim() : '';
+}
+function setVal(id, v) {
+  const el = document.getElementById(id);
+  if (el && v !== undefined && v !== null) el.value = v;
+}
+
+// ═════════════════════════════════════════════
+// DASAR HUKUM
+// ═════════════════════════════════════════════
+function renderDasarHukum(arr) {
+  const list = document.getElementById('dasar_hukum_list');
+  list.innerHTML = '';
+  dhCount = 0;
+  if (!arr || arr.length === 0) arr = [''];
+  arr.forEach(function (v) {
+    dhCount++;
+    const row = document.createElement('div');
+    row.className = 'dh-row';
+    const num = document.createElement('span');
+    num.className = 'dh-num';
+    num.textContent = '#' + dhCount;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'dh-input';
+    inp.placeholder = 'Isi dasar hukum ke-' + dhCount;
+    inp.value = v || '';
+    inp.addEventListener('input', autoSaveDraft);
+    row.appendChild(num);
+    row.appendChild(inp);
+    list.appendChild(row);
+  });
+  const ringkas = document.getElementById('dh_ringkas');
+  if (ringkas) {
+    const terisi = getDasarHukumList().length;
+    ringkas.innerHTML = 'Daftar dasar hukum <span class="ringkas-info">\u2014 ' +
+      (terisi ? terisi + ' butir' : 'belum ada isian') + ', klik untuk membuka</span>';
+  }
+}
+
+function tambahDasarHukum() {
+  renderDasarHukum(getDasarHukumList(true).concat(['']));
+}
+
+function hapusDasarHukum() {
+  const arr = getDasarHukumList(true);
+  if (arr.length > 1) {
+    arr.pop();
+    renderDasarHukum(arr);
+    autoSaveDraft();
+  }
+}
+
+function getDasarHukumList(keepEmpty) {
+  const arr = Array.prototype.slice.call(document.querySelectorAll('.dh-input')).map(function (i) { return i.value.trim(); });
+  return keepEmpty ? arr : arr.filter(function (v) { return v !== ''; });
+}
+
+function terapkanDasarHukumBulk() {
+  const raw = document.getElementById('dh_bulk').value;
+  if (!raw.trim()) { showToast('Kotak tempel masih kosong.', 'warn'); return; }
+
+  let items = raw.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+  // Jika tertempel jadi satu blok panjang, pakai ";" sebagai pemisah butir
+  if (items.length <= 1 && raw.indexOf(';') >= 0) {
+    items = raw.split(';').map(function (s) { return s.trim(); }).filter(Boolean)
+               .map(function (s) { return s + ';'; });
+  }
+  // Buang penomoran di awal baris: "1. ", "1) ", "- ", "• "
+  items = items.map(function (s) {
+    return s.replace(/^\s*(\d+\s*[.)]|[-–—•*])\s*/, '').trim();
+  }).filter(Boolean);
+
+  if (items.length === 0) { showToast('Tidak ada butir yang terbaca.', 'warn'); return; }
+  renderDasarHukum(items);
+  autoSaveDraft();
+  showToast('' + items.length + ' butir dasar hukum dimuat.');
+}
+
+function salinDaftarKeBulk() {
+  const arr = getDasarHukumList();
+  document.getElementById('dh_bulk').value =
+    arr.map(function (v, i) { return (i + 1) + '. ' + v; }).join('\n');
+  showToast('Daftar disalin ke kotak tempel.');
+}
+
+// ═════════════════════════════════════════════
+// JUDUL BERITA ACARA — diurai dari teks Instruksi Kerja yang ditempel
+// ═════════════════════════════════════════════
+const JENIS_PS_POLA = [
+  [/IZIN\s+PEMANFAATAN\s+HUTAN\s+PERHUTANAN\s+SOSIAL/, 'IPHPS'],
+  [/HUTAN\s+DESA/,                'HD'],
+  [/HUTAN\s+KEMASYARAKATAN/,      'HKm'],
+  [/HUTAN\s+TANAMAN\s+RAKYAT/,    'HTR'],
+  [/HUTAN\s+ADAT/,                'Adat'],
+  [/KEMITRAAN/,                   'Kemitraan'],
+  [/KHDTK/,                       'KHDTK']
+];
+const FUNGSI_POLA = [
+  [/HUTAN\s+PRODUKSI\s+TERBATAS|\(HPT\)/,                      'Kawasan Hutan Produksi Terbatas (HPT)'],
+  [/HUTAN\s+PRODUKSI\s+YANG\s+DAPAT\s+DIKONVERSI|\(HPK\)/,     'Kawasan Hutan Produksi yang dapat Dikonversi (HPK)'],
+  [/HUTAN\s+LINDUNG|\(HL\)/,                                   'Kawasan Hutan Lindung (HL)'],
+  [/HUTAN\s+PRODUKSI\s+TETAP|\(HP\)|HUTAN\s+PRODUKSI/,         'Kawasan Hutan Produksi Tetap (HP)']
+];
+// urut dari yang terpanjang supaya "KELOMPOK TANI" tidak kalah oleh "KTH"
+const BENTUK_POLA = ['KELOMPOK TANI','GAPOKTANHUT','KOPERASI','LPHD','LMDH','KUPS','KTH'];
+
+const NAMA = "[A-Z][A-Z0-9 .'\\/-]*?";
+const BATAS = "(?=\\s+(?:DAN|DESA|KELURAHAN|KECAMATAN|KABUPATEN|KOTA|PROVINSI|PADA|DI|LUAS|PANJANG|YANG|SELUAS)\\b|\\s*[,;]|$)";
+
+function judulKosong() {
+  return { raw:'', judul:'', judul_penuh:'', jenis_ps:'', fungsi_kawasan:'', bagian_hutan:'', kph:'',
+           pasangan:[], desa:'', kecamatan:'', kabupaten:'', provinsi:'',
+           luas_ha:'', panjang_m:'', bentuk:'', nama_pemegang:'' };
+}
+
+function toTitle(s) {
+  return String(s || '').toLowerCase().replace(/\b([a-z])/g, function (m, c) { return c.toUpperCase(); }).trim();
+}
+
+/** "22.225,66" -> "22225.66" ; "111" -> "111" ; "111.35" -> "111.35" */
+function angkaID(s) {
+  if (!s) return '';
+  let t = String(s).trim();
+  if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  const n = parseFloat(t);
+  return isFinite(n) ? String(n) : '';
+}
+
+/** "T E N T A N G" -> "TENTANG" (huruf tunggal berspasi, minimal 3 huruf). */
+function rapatkanEjaan(s) {
+  return String(s || '').replace(/\b(?:[A-Za-z] +){2,}[A-Za-z]\b/g,
+    function (m) { return m.replace(/ +/g, ''); });
+}
+
+/** Buang baris kop (INSTRUKSI KERJA / NOMOR / TENTANG), gabung jadi satu baris. */
+function bersihkanJudul(raw) {
+  let t = String(raw || '').replace(/\r/g, '');
+  t = t.split('\n').map(function (s) { return rapatkanEjaan(s.trim()); }).join('\n');
+  const i = t.toUpperCase().search(/\bTENTANG\b/);
+  if (i >= 0) t = t.slice(i).replace(/^\s*TENTANG\s*/i, '');
+  return t.split('\n').map(function (s) { return s.trim(); })
+    .filter(function (s) { return s && !/^(INSTRUKSIKERJA|INSTRUKSI\s+KERJA|NOMOR\b.*|TENTANG)$/i.test(s); })
+    .join(' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Pasangkan tiap desa dengan kecamatan yang menyusulnya. */
+function uraiDesaKecamatan(U) {
+  const mulai = U.search(/\bDESA\b|\bKELURAHAN\b/);
+  if (mulai < 0) return [];
+  let seg = U.slice(mulai);
+  const akhir = seg.search(/\bKABUPATEN\b|\bKOTA\b/);
+  if (akhir >= 0) seg = seg.slice(0, akhir);
+
+  const pasangan = [];
+  let tunggu = [];
+  const re = new RegExp('\\b(DESA|KELURAHAN|KECAMATAN)\\s+(' + NAMA + ')' + BATAS, 'g');
+  let m;
+  while ((m = re.exec(seg)) !== null) {
+    const nama = m[2].trim();
+    if (!nama) continue;
+    if (m[1] === 'KECAMATAN') {
+      (tunggu.length ? tunggu : ['']).forEach(function (d) {
+        pasangan.push({ desa: toTitle(d), kecamatan: toTitle(nama) });
+      });
+      tunggu = [];
+    } else {
+      tunggu.push(nama);
+    }
+  }
+  tunggu.forEach(function (d) { pasangan.push({ desa: toTitle(d), kecamatan: '' }); });
+  return pasangan;
+}
+
+/** "Desa Kalices dan Desa Sidokumpul Kecamatan Patean dan Desa Sojomerto Kecamatan Gemuh" */
+function frasaDesaKecamatan(pasangan) {
+  const grup = [];
+  pasangan.forEach(function (p) {
+    const akhir = grup[grup.length - 1];
+    if (akhir && akhir.kecamatan === p.kecamatan) akhir.desa.push(p.desa);
+    else grup.push({ kecamatan: p.kecamatan, desa: [p.desa] });
+  });
+  return grup.map(function (g) {
+    return g.desa.filter(Boolean).map(function (d) { return 'Desa ' + d; }).join(' dan ') +
+           (g.kecamatan ? ' Kecamatan ' + g.kecamatan : '');
+  }).join(' dan ').trim();
+}
+
+function uraiJudul(raw) {
+  const d = judulKosong();
+  d.raw = raw;
+  d.judul_penuh = bersihkanJudul(raw);
+  if (!d.judul_penuh) return d;
+  // judul untuk naskah tidak memuat ekor "LUAS : ... PANJANG : ..."
+  d.judul = d.judul_penuh.replace(/[\s,;]*LUAS\s*:?\s*(?:\u00b1)?\s*[\d.,]+\s*(?:HEKTAR|HEKTARE|HA)\b.*$/i, '').trim();
+  const U = d.judul_penuh.toUpperCase();
+
+  JENIS_PS_POLA.some(function (p) { if (p[0].test(U)) { d.jenis_ps = p[1]; return true; } return false; });
+  FUNGSI_POLA.some(function (p) { if (p[0].test(U)) { d.fungsi_kawasan = p[1]; return true; } return false; });
+
+  const mNama = U.match(new RegExp('\\bATAS\\s+NAMA\\s+(' + NAMA + ')' + BATAS));
+  if (mNama) {
+    let nm = mNama[1].trim();
+    BENTUK_POLA.some(function (b) {
+      if (nm.indexOf(b + ' ') === 0) { d.bentuk = b === 'KTH' ? 'KTH' : toTitleBentuk(b); nm = nm.slice(b.length + 1); return true; }
+      return false;
+    });
+    d.nama_pemegang = toTitle(nm);
+  }
+
+  const mBag = U.match(new RegExp('\\bBAGIAN\\s+HUTAN\\s+(' + NAMA + ')' + BATAS));
+  if (mBag) d.bagian_hutan = toTitle(mBag[1]);
+
+  const mKph = U.match(new RegExp('\\bKPH\\s+(' + NAMA + ')' + BATAS));
+  if (mKph) d.kph = 'Perum Perhutani KPH ' + toTitle(mKph[1]);
+
+  d.pasangan  = uraiDesaKecamatan(U);
+  d.desa      = d.pasangan.map(function (p) { return p.desa; }).filter(Boolean).join(', ');
+  const kec   = [];
+  d.pasangan.forEach(function (p) { if (p.kecamatan && kec.indexOf(p.kecamatan) < 0) kec.push(p.kecamatan); });
+  d.kecamatan = kec.join(', ');
+
+  const mKab = U.match(new RegExp('\\b(?:KABUPATEN|KOTA)\\s+(' + NAMA + ')' + BATAS));
+  if (mKab) d.kabupaten = toTitle(mKab[1]);
+  const mProv = U.match(new RegExp('\\bPROVINSI\\s+(' + NAMA + ')' + BATAS));
+  if (mProv) d.provinsi = toTitle(mProv[1]);
+
+  const mLuas = U.match(/\bLUAS\s*:?\s*(?:\u00b1)?\s*([\d.,]+)\s*(?:HEKTAR|HEKTARE|HA)\b/);
+  if (mLuas) d.luas_ha = angkaID(mLuas[1]);
+  const mPjg = U.match(/\bPANJANG\s*:?\s*(?:\u00b1)?\s*([\d.,]+)\s*(?:METER|M)\b/);
+  if (mPjg) d.panjang_m = angkaID(mPjg[1]);
+
+  return d;
+}
+
+function toTitleBentuk(b) {
+  return { 'KELOMPOK TANI':'Kelompok Tani', 'GAPOKTANHUT':'Gapoktanhut', 'KOPERASI':'Koperasi',
+           'LPHD':'LPHD', 'LMDH':'LMDH', 'KUPS':'KUPS', 'KTH':'KTH' }[b] || b;
+}
+
+function uraikanJudul() {
+  const raw = document.getElementById('judul_bulk').value;
+  if (!raw.trim()) { showToast('\u26a0 Kotak tempel judul masih kosong.', 'warn'); return; }
+  judulData = uraiJudul(raw);
+
+  // isi balik ke Step 1 agar bisa dikoreksi manual
+  if (judulData.nama_pemegang) setVal('nama_kth', judulData.nama_pemegang);
+  if (judulData.bentuk) {
+    const sel = document.getElementById('bentuk_pemegang');
+    const opt = Array.prototype.slice.call(sel.options).find(function (o) { return o.value === judulData.bentuk; });
+    if (opt) sel.value = opt.value;
+  }
+  renderJudulHasil();
+  autoSaveDraft();
+
+  // panel tetap terlipat bila semua terbaca; dibuka otomatis hanya jika ada yang gagal
+  const kurang = cekJudulKurang();
+  const lipat = document.getElementById('judul_lipat');
+  if (lipat) lipat.open = kurang.length > 0;
+  showToast(kurang.length ? '\u26a0 Terurai, tapi ' + kurang.length + ' bagian belum terbaca.'
+                          : '\u2714 Judul terurai lengkap.', kurang.length ? 'warn' : '');
+}
+
+function kosongkanJudul() {
+  document.getElementById('judul_bulk').value = '';
+  judulData = judulKosong();
+  renderJudulHasil();
+  autoSaveDraft();
+}
+
+function cekJudulKurang() {
+  const wajib = [['jenis_ps','Jenis PS'], ['nama_pemegang','Nama pemegang'], ['fungsi_kawasan','Fungsi kawasan'],
+                 ['kabupaten','Kabupaten'], ['provinsi','Provinsi'], ['luas_ha','Luas'], ['panjang_m','Panjang']];
+  const kurang = wajib.filter(function (w) { return !judulData[w[0]]; }).map(function (w) { return w[1]; });
+  if (judulData.pasangan.length === 0) kurang.push('Desa/Kecamatan');
+  return kurang;
+}
+
+function renderJudulHasil() {
+  const el = document.getElementById('judul_hasil');
+  const lipat = document.getElementById('judul_lipat');
+  const ringkas = document.getElementById('judul_ringkas');
+  if (!el) return;
+  if (!judulData.judul) {
+    el.innerHTML = '';
+    if (lipat) { lipat.style.display = 'none'; lipat.open = false; }
+    return;
+  }
+  if (lipat) lipat.style.display = '';
+
+  const baris = [
+    ['Jenis PS',        judulData.jenis_ps],
+    ['Pemegang',        [judulData.bentuk, judulData.nama_pemegang].filter(Boolean).join(' ')],
+    ['Fungsi Kawasan',  judulData.fungsi_kawasan],
+    ['Bagian Hutan',    judulData.bagian_hutan],
+    ['KPH',             judulData.kph],
+    ['Desa \u2013 Kecamatan', judulData.pasangan.map(function (p) {
+        return p.desa + (p.kecamatan ? ' \u2013 ' + p.kecamatan : ' \u2013 (?)'); }).join(' \u00b7 ')],
+    ['Kabupaten',       judulData.kabupaten],
+    ['Provinsi',        judulData.provinsi],
+    ['Luas (Ha)',       judulData.luas_ha],
+    ['Panjang (m)',     judulData.panjang_m]
+  ];
+
+  const isi = baris.map(function (b) {
+    const ada = b[1] !== '' && b[1] !== undefined && b[1] !== null;
+    return '<tr><td style="padding:6px 12px;color:#6b7280;white-space:nowrap;width:150px">' + b[0] + '</td>' +
+           '<td style="padding:5px 10px;font-weight:600;color:' + (ada ? '#1f2933' : '#b3261e') + '">' +
+           (ada ? String(b[1]).replace(/</g, '&lt;') : 'belum terbaca') + '</td></tr>';
+  }).join('');
+
+  const kurang = cekJudulKurang();
+  if (ringkas) {
+    ringkas.innerHTML = 'Hasil urai judul <span class="ringkas-info">\u2014 ' +
+      (kurang.length ? '\u26a0 ' + kurang.length + ' bagian belum terbaca' : '\u2714 semua bagian terbaca') +
+      ', klik untuk membuka</span>';
+  }
+  el.innerHTML =
+    '<div class="tol-box" style="line-height:1.6;margin-bottom:10px"><b>Judul:</b><br>' +
+      judulData.judul.replace(/</g, '&lt;') + '</div>' +
+    '<div style="border:1px solid #e3e7ea;border-radius:6px;overflow:hidden;margin-bottom:8px">' +
+      '<table style="width:100%;border-collapse:collapse;font-size:0.84rem"><tbody>' + isi + '</tbody></table></div>' +
+    (kurang.length
+      ? '<span class="chip warn">\u26a0 Belum terbaca: ' + kurang.join(', ') + ' \u2014 perbaiki teks tempelan</span>'
+      : '<span class="chip ok">\u2714 Semua bagian judul terbaca</span>');
+}
+
+// ═════════════════════════════════════════════
+// TOLERANSI
+// ═════════════════════════════════════════════
+function toleransiMeter() {
+  const s = parseInt(val('skala'), 10) || 0;
+  return 0.3 * s / 1000;
+}
+function updateToleransi() {
+  document.getElementById('tol_display').textContent = toleransiMeter().toFixed(2) + ' m';
+}
+
+// ═════════════════════════════════════════════
+// CSV
+// ═════════════════════════════════════════════
+function parseCSVLine(line) {
+  const out = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQ && line[i + 1] === '"') { cur += '"'; i++; }   // escaped ""
+      else inQ = !inQ;
+    } else if (c === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function normalizeHeader(h) {
+  return h.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function loadCSV(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const lines = e.target.result.replace(/^﻿/, '').replace(/\r/g, '')
+      .split('\n').filter(function (l) { return l.trim(); });
+    if (lines.length < 2) { showToast('CSV kosong atau hanya berisi header.', 'warn'); return; }
+
+    const headers = parseCSVLine(lines[0]).map(normalizeHeader);
+    const iNo   = headers.indexOf('no');
+    const iUrut = headers.findIndex(function (h) { return h === 'urut' || h === 'nourut'; });
+    const iPal  = headers.findIndex(function (h) { return h === 'pal' || h.indexOf('pal') >= 0 || h.indexOf('nama') >= 0; });
+    const iX    = headers.findIndex(function (h) { return h === 'x' || h === 'xinsker' || (h.charAt(0) === 'x' && h.indexOf('y') < 0); });
+    const iY    = headers.findIndex(function (h) { return h === 'y' || h === 'yinsker' || (h.charAt(0) === 'y' && h.indexOf('x') < 0); });
+    const iKet  = headers.findIndex(function (h) { return h.indexOf('ket') >= 0; });
+    const iPol  = headers.findIndex(function (h) { return h.indexOf('poligon') >= 0 || h.indexOf('polygon') >= 0; });
+
+    palData = [];
+    for (let i = 1; i < lines.length; i++) {
+      const c = parseCSVLine(lines[i]);
+      if (c.length < 2) continue;
+      palData.push({
+        no_urut:  iUrut >= 0 ? c[iUrut] : (iNo >= 0 ? c[iNo] : String(i)),
+        pal:      iPal  >= 0 ? c[iPal]  : (c[2] || ''),
+        x_insker: iX    >= 0 ? c[iX]    : (c[3] || ''),
+        y_insker: iY    >= 0 ? c[iY]    : (c[4] || ''),
+        keterangan_insker: iKet >= 0 ? c[iKet] : (c[5] || ''),
+        poligon:  iPol  >= 0 ? c[iPol]  : (c[6] || '')
+      });
+    }
+    auditPAL();
+    autoIsiDariCSV();
+    renderPreview();
+    autoSaveDraft();
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload_area').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file && /\.csv$/i.test(file.name)) loadCSV(file);
+  else showToast('Hanya file .csv yang diterima.', 'warn');
+}
+
+/** Deteksi PAL ganda dan baris tanpa koordinat sah. */
+function auditPAL() {
+  const seen = Object.create(null);
+  palIssues = { duplikat: [], tanpaKoordinat: [] };
+  palData.forEach(function (d) {
+    const key = (d.pal || '').trim();
+    if (key) {
+      seen[key] = (seen[key] || 0) + 1;
+      if (seen[key] === 2) palIssues.duplikat.push(key);
+    }
+    if (!d.x_insker || !d.y_insker || isNaN(Number(d.x_insker)) || isNaN(Number(d.y_insker))) {
+      palIssues.tanpaKoordinat.push(key || '(tanpa nama)');
+    }
+  });
+}
+
+/** Deteksi inisial pal dari nama PAL pertama, mis. "RB.1=B.HP" -> "RB". */
+function autoIsiDariCSV() {
+  inisialPalAuto = '';
+  if (palData.length === 0) return;
+  const m = String(palData[0].pal || '').match(/^([A-Za-z]{1,6})\s*\.?\s*\d/);
+  if (m) inisialPalAuto = m[1].toUpperCase();
+}
+
+function rekapKeterangan() {
+  const r = { luar: 0, ppkh: 0, sendiri: 0 };
+  palData.forEach(function (d) {
+    const k = (d.keterangan_insker || '').toLowerCase();
+    if (k.indexOf('luar') >= 0) r.luar++;
+    else if (k.indexOf('ppkh') >= 0) r.ppkh++;
+    else r.sendiri++;
+  });
+  return r;
+}
+
+function renderPreview() {
+  const tbody = document.getElementById('pal_preview');
+  tbody.innerHTML = '';
+  palData.forEach(function (d, i) {
+    const tr = document.createElement('tr');
+    [i + 1, d.no_urut, d.pal, d.x_insker, d.y_insker, d.keterangan_insker || '-', d.poligon || '-']
+      .forEach(function (v, k) {
+        const td = document.createElement('td');
+        if (k === 0) td.className = 'td-no';
+        td.textContent = v;
+        tr.appendChild(td);
+      });
+    tbody.appendChild(tr);
+  });
+
+  const poligon = {};
+  palData.forEach(function (d) { const p = String(d.poligon || '').trim(); if (p) poligon[p] = 1; });
+  const nPoligon = Object.keys(poligon).length;
+  const rk = rekapKeterangan();
+
+  const chips = ['<span class="chip ok">' + palData.length + ' titik PAL terbaca</span>'];
+  if (nPoligon) chips.push('<span class="chip info">▦ ' + nPoligon + ' poligon</span>');
+  chips.push('<span class="chip info">Batas Luar ' + rk.luar + ' · Batas PPKH ' + rk.ppkh + ' · Batas sendiri ' + rk.sendiri + '</span>');
+  if (palIssues.duplikat.length)
+    chips.push('<span class="chip warn">PAL ganda: ' + palIssues.duplikat.join(', ') + '</span>');
+  if (palIssues.tanpaKoordinat.length)
+    chips.push('<span class="chip warn">Koordinat kosong/bukan angka: ' + palIssues.tanpaKoordinat.length + ' baris</span>');
+  if (palData.length > 150)
+    chips.push('<span class="chip warn">' + palData.length + ' titik — cek catatan lookup setelah generate</span>');
+
+  document.getElementById('csv_chips').innerHTML = chips.join(' ');
+  document.getElementById('preview_area').style.display = 'block';
+  document.getElementById('upload_area').style.display = 'none';
+}
+
+function clearCSV() {
+  palData = [];
+  palIssues = { duplikat: [], tanpaKoordinat: [] };
+  document.getElementById('csv_input').value = '';
+  document.getElementById('preview_area').style.display = 'none';
+  document.getElementById('upload_area').style.display = 'block';
+  autoSaveDraft();
+}
+
+function getPALData() { return palData; }
+
+// ═════════════════════════════════════════════
+// LOOKUP INTERNAL XLSX
+// ═════════════════════════════════════════════
+function xlsStr(value) {
+  return String(value === null || value === undefined ? '' : value).replace(/'/g, "''");
+}
+
+function buildLookupCalculation(rows, fieldName, numberResult) {
+  let expr = numberResult ? '0' : "''";
+  for (let index = rows.length - 1; index >= 0; index--) {
+    const row = rows[index];
+    const key = Number(String(row.no_urut).trim());
+    if (!isFinite(key)) continue;
+    const raw = row[fieldName] === undefined ? '' : row[fieldName];
+    const valueExpr = numberResult ? String(Number(raw) || 0) : "'" + xlsStr(raw) + "'";
+    expr = "if(${no_urut_pal} = " + key + ", " + valueExpr + ", " + expr + ")";
+  }
+  return expr;
+}
+
+// ═════════════════════════════════════════════
+// XLSForm
+// ═════════════════════════════════════════════
+function buildXLSForm(opt) {
+  const H = ["type","name","label","hint","required","required_message","default","calculation","appearance","read_only","relevant","constraint","constraint_message"];
+  const rows = opt.palRows;
+  const naskah = opt.naskah || {};
+  const dasarHukum = Array.isArray(naskah.dasar_hukum) ? naskah.dasar_hukum : [];
+
+  const palMasterCalc = buildLookupCalculation(rows, 'pal', false);
+  const xInskerCalc   = buildLookupCalculation(rows, 'x_insker', true);
+  const yInskerCalc   = buildLookupCalculation(rows, 'y_insker', true);
+  const ketInskerCalc = buildLookupCalculation(rows, 'keterangan_insker', false);
+  const polInskerCalc = buildLookupCalculation(rows, 'poligon', false);
+
+  const S = [
+    // ── Hidden (diisi generator) ───────────────────────────────────────────────
+    ["hidden","skala_peta","","","","",String(opt.skala),"","","","","",""],
+    ["hidden","nama_kth_prefill","","","","",opt.namaPemegang,"","","","","",""],
+    ["hidden","utm_zone","","","","",String(opt.utmZone),"","","","","",""],
+    ["hidden","prefix_pal","","","","",opt.inisialPal,"","","","","",""],
+
+    // ── Metadata naskah dari setup, ikut kembali pada export Kobo ─────────────
+    ["hidden","sudeska_project","","","","",naskah.project || opt.namaProject,"","","","","",""],
+    ["hidden","naskah_judul","","","","",naskah.judul || "","","","","","",""],
+    ["hidden","naskah_nama_pemegang","","","","",naskah.nama_pemegang || opt.namaPemegang,"","","","","",""],
+    ["hidden","naskah_jenis_ps","","","","",naskah.jenis_ps || "","","","","","",""],
+    ["hidden","naskah_luas_ha","","","","",naskah.luas_ha || "","","","","","",""],
+    ["hidden","naskah_panjang_m","","","","",naskah.panjang_m || "","","","","","",""],
+    ["hidden","naskah_fungsi_kawasan","","","","",naskah.fungsi_kawasan || "","","","","","",""],
+    ["hidden","naskah_bagian_hutan","","","","",naskah.bagian_hutan || "","","","","","",""],
+    ["hidden","naskah_kph","","","","",naskah.kawasan_hutan || "","","","","","",""],
+    ["hidden","naskah_frasa_desa_kecamatan","","","","",naskah.frasa_desa_kec || "","","","","","",""],
+    ["hidden","naskah_desa","","","","",naskah.desa || "","","","","","",""],
+    ["hidden","naskah_kecamatan","","","","",naskah.kecamatan || "","","","","","",""],
+    ["hidden","naskah_kabupaten","","","","",naskah.kabupaten || "","","","","","",""],
+    ["hidden","naskah_provinsi","","","","",naskah.provinsi || "","","","","","",""],
+    ["hidden","naskah_inisial_pal","","","","",naskah.inisial_pal || "","","","","","",""],
+    ["hidden","naskah_nama_pejabat","","","","",naskah.nama_pejabat || "","","","","","",""],
+    ["hidden","naskah_jabatan_pejabat","","","","",naskah.jabatan_pejabat || "","","","","","",""],
+    ["hidden","naskah_nip_pejabat","","","","",naskah.nip_pejabat || "","","","","","",""],
+    ["hidden","naskah_zona_utm","","","","",String(opt.utmZone) + " S","","","","","",""],
+    ["hidden","naskah_skala_peta","","","","", "1 : " + Number(opt.skala).toLocaleString('id-ID'),"","","","","",""],
+    ["hidden","naskah_toleransi_m","","","","",String(0.3 * Number(opt.skala) / 1000),"","","","","","",""],
+    ...dasarHukum.map(function (value, index) {
+      return ["hidden","naskah_dasar_hukum_" + (index + 1),"","","","",value,"","","","","",""];
+    }),
+
+    // ── Input No Urut ──────────────────────────────────────────────────────────
+    ["integer","no_urut_pal","Nomor urut PAL","Isi angka saja, contoh: 1","yes","Nomor urut wajib diisi","","","","","",". > 0 and . <= " + rows.length,"Nomor urut harus antara 1 dan " + rows.length],
+
+    // ── Lookup internal dari CSV generator ─────────────────────────────────────
+    ["calculate","pal_master","","","","","",palMasterCalc,"","","","",""],
+    ["calculate","x_insker","","","","","",xInskerCalc,"","","","",""],
+    ["calculate","y_insker","","","","","",yInskerCalc,"","","","",""],
+    ["calculate","ket_insker","","","","","",ketInskerCalc,"","","","",""],
+    ["calculate","poligon_insker","","","","","",polInskerCalc,"","","","",""],
+
+    // ── Toleransi & tanggal ────────────────────────────────────────────────────
+    ["calculate","tol_mm","","","","","","0.3 * ${skala_peta}","","","","",""],
+    ["calculate","tol_m","","","","","","if(${skala_peta} > 0, ${tol_mm} div 1000, 0)","","","","",""],
+    ["calculate","tgl_pelaksanaan","","","","","","today()","","","","",""],
+
+    // ── Group Input Petugas ────────────────────────────────────────────────────
+    ["begin_group","grp_input","Input Petugas Lapangan","","","","","","field-list","","","",""],
+    ["select_one metode_koordinat","metode_koordinat","Metode input koordinat","Pilih cara input koordinat","yes","Pilih metode input koordinat","manual_utm","","","","","",""],
+    ["text","nama_pelaksana","Nama Pelaksana","","","","","","","","","",""],
+    ["geopoint","lokasi_gps","Ambil titik GPS otomatis","Gunakan tombol ambil lokasi pada perangkat","yes","Lokasi GPS wajib diambil","","","","","${metode_koordinat} = 'gps_otomatis'","",""],
+
+    // ── Parsing GPS ────────────────────────────────────────────────────────────
+    ["calculate","lat_gps","","","","","","if(${metode_koordinat} = 'gps_otomatis', selected-at(${lokasi_gps}, 0), '')","","","","",""],
+    ["calculate","lon_gps","","","","","","if(${metode_koordinat} = 'gps_otomatis', selected-at(${lokasi_gps}, 1), '')","","","","",""],
+    ["calculate","acc_gps","","","","","","if(${metode_koordinat} = 'gps_otomatis', selected-at(${lokasi_gps}, 3), '')","","","","",""],
+    ["calculate","acc_gps_num","","","","","","if(string-length(normalize-space(${acc_gps})) > 0, number(${acc_gps}), 9999)","","","","",""],
+
+    // ── Konversi GPS lat/lon → UTM (WGS84 Transverse Mercator) ────────────────
+    ["calculate","lat_rad","","","","","","number(${lat_gps}) * pi() div 180","","","","",""],
+    ["calculate","lon_rad","","","","","","number(${lon_gps}) * pi() div 180","","","","",""],
+    ["calculate","lon0_deg","","","","","","(number(${utm_zone}) * 6) - 183","","","","",""],
+    ["calculate","lon0_rad","","","","","","${lon0_deg} * pi() div 180","","","","",""],
+    ["calculate","e2","","","","","","0.0066943799901413165","","","","",""],
+    ["calculate","ep2","","","","","","${e2} div (1 - ${e2})","","","","",""],
+    ["calculate","N_gps","","","","","","6378137 div sqrt(1 - ${e2} * sin(${lat_rad}) * sin(${lat_rad}))","","","","",""],
+    ["calculate","T_gps","","","","","","tan(${lat_rad}) * tan(${lat_rad})","","","","",""],
+    ["calculate","C_gps","","","","","","${ep2} * cos(${lat_rad}) * cos(${lat_rad})","","","","",""],
+    ["calculate","A_gps","","","","","","cos(${lat_rad}) * (${lon_rad} - ${lon0_rad})","","","","",""],
+    ["calculate","M_gps","","","","","","6378137 * ((1 - ${e2} div 4 - 3 * ${e2} * ${e2} div 64 - 5 * ${e2} * ${e2} * ${e2} div 256) * ${lat_rad} - (3 * ${e2} div 8 + 3 * ${e2} * ${e2} div 32 + 45 * ${e2} * ${e2} * ${e2} div 1024) * sin(2 * ${lat_rad}) + (15 * ${e2} * ${e2} div 256 + 45 * ${e2} * ${e2} * ${e2} div 1024) * sin(4 * ${lat_rad}) - (35 * ${e2} * ${e2} * ${e2} div 3072) * sin(6 * ${lat_rad}))","","","","",""],
+    ["calculate","x_gps_utm","","","","","","0.9996 * ${N_gps} * (${A_gps} + (1 - ${T_gps} + ${C_gps}) * ${A_gps} * ${A_gps} * ${A_gps} div 6 + (5 - 18 * ${T_gps} + ${T_gps} * ${T_gps} + 72 * ${C_gps} - 58 * ${ep2}) * ${A_gps} * ${A_gps} * ${A_gps} * ${A_gps} * ${A_gps} div 120) + 500000","","","","",""],
+    ["calculate","y_gps_utm_raw","","","","","","0.9996 * (${M_gps} + ${N_gps} * tan(${lat_rad}) * (${A_gps} * ${A_gps} div 2 + (5 - ${T_gps} + 9 * ${C_gps} + 4 * ${C_gps} * ${C_gps}) * ${A_gps} * ${A_gps} * ${A_gps} * ${A_gps} div 24 + (61 - 58 * ${T_gps} + ${T_gps} * ${T_gps} + 600 * ${C_gps} - 330 * ${ep2}) * ${A_gps} * ${A_gps} * ${A_gps} * ${A_gps} * ${A_gps} * ${A_gps} div 720))","","","","",""],
+    ["calculate","y_gps_utm","","","","","","if(number(${lat_gps}) < 0, ${y_gps_utm_raw} + 10000000, ${y_gps_utm_raw})","","","","",""],
+
+    ["note","gps_info","GPS terekam: Lat ${lat_gps}, Lon ${lon_gps}, Akurasi ${acc_gps} m","","","","","","","","${metode_koordinat} = 'gps_otomatis'","",""],
+
+    // ── Koordinat Manual ───────────────────────────────────────────────────────
+    ["decimal","x_pelaksanaan","X Pelaksanaan (UTM meter)","Contoh: 400388.003","yes","X UTM wajib diisi","","","","","${metode_koordinat} = 'manual_utm' or ${metode_koordinat} = ''","",""],
+    ["decimal","y_pelaksanaan","Y Pelaksanaan (UTM meter)","Contoh: 9220439.284","yes","Y UTM wajib diisi","","","","","${metode_koordinat} = 'manual_utm' or ${metode_koordinat} = ''","",""],
+
+    // ── Hasil Penataan Batas (kolom 4–5 tabel BA) ─────────────────────────────
+    ["hidden","x_penataan_batas","","","","","","","","","","",""],
+    ["hidden","y_penataan_batas","","","","","","","","","","",""],
+
+    // ── Foto & Catatan ─────────────────────────────────────────────────────────
+    ["image","foto_pal","Foto PAL","","","","","","","","","",""],
+    ["text","catatan_lapangan","Catatan Lapangan","Opsional saat valid. Wajib diisi jika Cek Validasi","${status_awal} = 'Cek Validasi'","Isi catatan/alasan jika status Cek Validasi","","","","","","string-length(normalize-space(.)) > 0","Catatan tidak boleh kosong jika Cek Validasi"],
+    ["end_group","grp_input","","","","","","","","","","",""],
+
+    // ── Informasi Rencana ──────────────────────────────────────────────────────
+    ["begin_group","grp_info","Informasi Rencana","","","","","","field-list","","","",""],
+    ["note","n_ringkas","PAL: ${pal_master} | No Urut: ${no_urut_pal}\nPemegang: ${nama_kth_prefill}\nPoligon: ${poligon_insker}\nToleransi: ${tol_m} m\nKet: ${ket_insker}","","","","","","","","","",""],
+    ["end_group","grp_info","","","","","","","","","","",""],
+
+    // ── Kalkulasi jarak & validasi ─────────────────────────────────────────────
+    ["calculate","x_pelaksanaan_final","","","","","","if(${metode_koordinat} = 'manual_utm' or ${metode_koordinat} = '', ${x_pelaksanaan}, ${x_gps_utm})","","","","",""],
+    ["calculate","y_pelaksanaan_final","","","","","","if(${metode_koordinat} = 'manual_utm' or ${metode_koordinat} = '', ${y_pelaksanaan}, ${y_gps_utm})","","","","",""],
+    ["calculate","selisih_x","","","","","","${x_pelaksanaan_final} - number(${x_insker})","","","","",""],
+    ["calculate","selisih_y","","","","","","${y_pelaksanaan_final} - number(${y_insker})","","","","",""],
+    ["calculate","jarak_m","","","","","","sqrt(${selisih_x} * ${selisih_x} + ${selisih_y} * ${selisih_y})","","","","",""],
+    ["calculate","nilai_validasi_m","","","","","","${jarak_m}","","","","",""],
+    ["calculate","status_awal","","","","","","if(${nilai_validasi_m} <= ${tol_m}, 'Valid', 'Cek Validasi')","","","","",""],
+
+    // ── Output laporan (kolom tabel BA) ────────────────────────────────────────
+    ["calculate","out_nomor_titik","","","","","","${pal_master}","","","","",""],
+    ["calculate","out_instruksi_mt","","","","","","number(${x_insker})","","","","",""],
+    ["calculate","out_instruksi_ms","","","","","","number(${y_insker})","","","","",""],
+    ["calculate","out_penataan_mt","","","","","","if(string-length(normalize-space(${x_penataan_batas})) > 0, number(${x_penataan_batas}), '')","","","","",""],
+    ["calculate","out_penataan_ms","","","","","","if(string-length(normalize-space(${y_penataan_batas})) > 0, number(${y_penataan_batas}), '')","","","","",""],
+    ["calculate","out_supervisi_mt","","","","","","${x_pelaksanaan_final}","","","","",""],
+    ["calculate","out_supervisi_ms","","","","","","${y_pelaksanaan_final}","","","","",""],
+    ["calculate","out_validasi","","","","","","${status_awal}","","","","",""],
+    ["calculate","out_jarak","","","","","","${jarak_m}","","","","",""],
+    ["calculate","out_keterangan_laporan","","","","","","if(${status_awal} = 'Valid', 'Sesuai', if(string-length(normalize-space(${catatan_lapangan})) > 0, ${catatan_lapangan}, 'Cek Validasi'))","","","","",""],
+
+    // ── Peringatan validasi ────────────────────────────────────────────────────
+    ["note","peringatan_valid","✔ VALID – Nilai validasi ${nilai_validasi_m} m ≤ Toleransi ${tol_m} m","","","","","","","","${status_awal} = 'Valid'","",""],
+    ["note","peringatan_cek","⚠ CEK VALIDASI – Nilai validasi ${nilai_validasi_m} m melebihi Toleransi ${tol_m} m. Isi alasan pada Catatan Lapangan.","","","","","","","","${status_awal} = 'Cek Validasi'","",""],
+
+    // ── Status final ───────────────────────────────────────────────────────────
+    ["calculate","status_final","","","","","","if(${status_awal} = 'Valid', 'Valid', if(string-length(normalize-space(${catatan_lapangan})) > 0, concat('Menyesuaikan existing: ', ${catatan_lapangan}), 'Cek Validasi'))","","","","",""]
+  ];
+
+  const C = [
+    ["list_name","name","label"],
+    ["metode_koordinat","manual_utm","Manual UTM (input X/Y)"],
+    ["metode_koordinat","gps_otomatis","Otomatis GPS Perangkat"]
+  ];
+
+  const slug = opt.namaProject.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const SET = [
+    ["form_title","form_id","version","instance_name"],
+    ["Sudeska RT – " + opt.namaProject, "sudeska_" + slug, "1", "concat(${pal_master}, ' – ', ${status_final})"]
+  ];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([H].concat(S)), "survey");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(C),   "choices");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(SET), "settings");
+  return wb;
+}
+
+// ═════════════════════════════════════════════
+// DATA IK & PLACEHOLDER NASKAH
+// ═════════════════════════════════════════════
+function getIKData() {
+  return {
+    judul:           judulData.judul,
+    jenis_ps:        judulData.jenis_ps,
+    luas_ha:         judulData.luas_ha,
+    panjang_m:       judulData.panjang_m,
+    desa:            judulData.desa,
+    kecamatan:       judulData.kecamatan,
+    kabupaten:       judulData.kabupaten,
+    provinsi:        judulData.provinsi,
+    fungsi_kawasan:  judulData.fungsi_kawasan,
+    bagian_hutan:    judulData.bagian_hutan,
+    kawasan_hutan:   judulData.kph,
+    frasa_desa_kec:  frasaDesaKecamatan(judulData.pasangan),
+    pasangan:        judulData.pasangan,
+    inisial_pal:     inisialPalAuto,
+    nama_pejabat:    val('ik_nama_pejabat'),
+    jabatan_pejabat: val('ik_jabatan_pejabat'),
+    nip_pejabat:     val('ik_nip_pejabat'),
+    dasar_hukum:     getDasarHukumList()
+  };
+}
+
+function namaPemegang() {
+  const bentuk = val('bentuk_pemegang');
+  const nama   = val('nama_kth');
+  return (bentuk ? bentuk + ' ' : '') + nama;
+}
+
+/** Sheet `placeholder`: nama placeholder DOCX -> nilai. */
+function buildPlaceholderRows(ik, rows) {
+  const first = rows[0] || {};
+  const poligon = {};
+  rows.forEach(function (d) { const p = String(d.poligon || '').trim(); if (p) poligon[p] = 1; });
+  const rk = rekapKeterangan();
+
+  const P = [
+    ['placeholder', 'nilai', 'catatan'],
+    ['nomor_naskah',    '', 'Biarkan kosong — diisi sistem naskah'],
+    ['tanggal_naskah',  '', 'Biarkan kosong — diisi sistem naskah'],
+    ['ttd_pengirim',    '', 'Biarkan kosong — diisi sistem TTE'],
+    ['', '', ''],
+    ['judul_ba',        ik.judul, 'judul lengkap Berita Acara'],
+    ['nama_pemegang',   namaPemegang(), ''],
+    ['jenis_ps',        ik.jenis_ps, ''],
+    ['luas_insker',     ik.luas_ha, 'Hektar'],
+    ['panjang_insker',  ik.panjang_m, 'meter'],
+    ['', '', ''],
+    ['fungsi_kawasan',  ik.fungsi_kawasan, ''],
+    ['bagian_hutan',    ik.bagian_hutan, ''],
+    ['kph',             ik.kawasan_hutan, ''],
+    ['frasa_desa_kecamatan', ik.frasa_desa_kec, 'siap pakai di kalimat naskah'],
+    ['desa',            ik.desa, ''],
+    ['kecamatan',       ik.kecamatan, ''],
+    ['kabupaten',       ik.kabupaten, ''],
+    ['provinsi',        ik.provinsi, ''],
+    ['', '', ''],
+    ['inisial_pal',     ik.inisial_pal, 'terdeteksi dari CSV'],
+    ['jumlah_pal',      rows.length, 'jumlah titik pada Instruksi Kerja'],
+    ['jumlah_poligon',  Object.keys(poligon).length, ''],
+    ['jml_titik_batas_luar',    rk.luar, ''],
+    ['jml_titik_batas_ppkh',    rk.ppkh, ''],
+    ['jml_titik_batas_sendiri', rk.sendiri, ''],
+    ['titik_awal',      first.pal || '', 'titik awal sekaligus titik akhir'],
+    ['x_titik_awal',    first.x_insker || '', 'UTM mT'],
+    ['y_titik_awal',    first.y_insker || '', 'UTM mS'],
+    ['zona_utm',        val('utm_zone') + ' S', ''],
+    ['skala_peta',      '1 : ' + Number(val('skala')).toLocaleString('id-ID'), ''],
+    ['toleransi_m',     toleransiMeter().toFixed(2), 'meter'],
+    ['', '', ''],
+    ['kepala_balai',    ik.nama_pejabat, ''],
+    ['jabatan_pejabat', ik.jabatan_pejabat, ''],
+    ['nip_kepala_balai',ik.nip_pejabat, '']
+  ];
+
+  ik.pasangan.forEach(function (p, i) {
+    P.push(['desa_' + (i + 1), p.desa, 'kecamatan: ' + (p.kecamatan || '-')]);
+  });
+  ik.dasar_hukum.forEach(function (dh, i) { P.push(['dasar_hukum_' + (i + 1), dh, '']); });
+  return P;
+}
+
+function buildDataIKRows(ik) {
+  return [
+    ['Field', 'Nilai'],
+    ['Nama Project',            val('nama_project')],
+    ['Pemegang Persetujuan',    namaPemegang()],
+    ['Skala Peta',              '1 : ' + Number(val('skala')).toLocaleString('id-ID')],
+    ['Zona UTM',                val('utm_zone') + 'S'],
+    ['Toleransi (m)',           toleransiMeter().toFixed(2)],
+    ['', ''],
+    ['─── JUDUL BERITA ACARA ───', ''],
+    ['Judul',                   ik.judul],
+    ['Jenis PS',                ik.jenis_ps],
+    ['Luas Insker (Ha)',        ik.luas_ha],
+    ['Panjang Batas Insker (m)',ik.panjang_m],
+    ['', ''],
+    ['─── LOKASI & KAWASAN ───', ''],
+    ['Desa – Kecamatan',        ik.frasa_desa_kec],
+    ['Desa',                    ik.desa],
+    ['Kecamatan',               ik.kecamatan],
+    ['Kabupaten',               ik.kabupaten],
+    ['Provinsi',                ik.provinsi],
+    ['Fungsi Kawasan',          ik.fungsi_kawasan],
+    ['Bagian Hutan',            ik.bagian_hutan],
+    ['KPH / Wilayah Kerja',     ik.kawasan_hutan],
+    ['Inisial Pal (dari CSV)',  ik.inisial_pal],
+    ['', ''],
+    ['─── DASAR HUKUM ───', '']
+  ].concat(
+    ik.dasar_hukum.map(function (dh, i) { return ['Dasar Hukum ' + (i + 1), dh]; })
+  ).concat([
+    ['', ''],
+    ['─── PEJABAT PENANDATANGAN ───', ''],
+    ['Nama Pejabat',            ik.nama_pejabat],
+    ['Jabatan',                 ik.jabatan_pejabat],
+    ['NIP',                     ik.nip_pejabat]
+  ]);
+}
+
+function buildDataPalRows(rows) {
+  return [['no_urut','pal','x_insker','y_insker','keterangan_insker','poligon']]
+    .concat(rows.map(function (d) {
+      return [d.no_urut, d.pal, Number(d.x_insker), Number(d.y_insker), d.keterangan_insker, d.poligon];
+    }));
+}
+
+// ═════════════════════════════════════════════
+// GENERATE
+// ═════════════════════════════════════════════
+function showError(msg) {
+  const el = document.getElementById('error_msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(function () { el.style.display = 'none'; }, 6000);
+}
+
+function validateField(el) {
+  if (!el) return;
+  el.classList.toggle('invalid', el.value.trim() === '');
+}
+
+function validateAll() {
+  let ok = true;
+  ['nama_project','nama_kth'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el && el.value.trim() === '') { el.classList.add('invalid'); ok = false; }
+  });
+  return ok;
+}
+
+async function generate() {
+  try {
+    document.getElementById('output_box').style.display = 'none';
+
+    const namaProject = val('nama_project');
+    const palRows     = getPALData();
+
+    if (!validateAll()) { showError('Nama Project dan Nama Pemegang wajib diisi!'); return; }
+    if (!val('utm_zone').trim()) { showError('Zona UTM wajib diisi!'); return; }
+    if (palRows.length === 0) { showError('Upload CSV titik PAL terlebih dahulu!'); return; }
+    if (palIssues.tanpaKoordinat.length > 0) {
+      showError('Ada ' + palIssues.tanpaKoordinat.length + ' baris tanpa koordinat X/Y yang sah. Perbaiki CSV lalu upload ulang.');
+      return;
+    }
+    if (palIssues.duplikat.length > 0 &&
+        !confirm('Ditemukan PAL ganda: ' + palIssues.duplikat.join(', ') +
+                 '\n\nBaris ganda membuat lookup hanya memakai nilai pertama. Lanjutkan?')) {
+      return;
+    }
+
+    const ik = getIKData();
+    const slug = encodeURIComponent(namaProject.toLowerCase().replace(/\s+/g, '_'));
+
+    // Simpan project ke localStorage
+    ProjectManager.save(slug, {
+      judul: namaProject,
+      slug: slug,
+      zona: val('utm_zone'),
+      tolM: toleransiMeter(),
+      meta: {
+        judul: namaProject,
+        pemegang: namaPemegang(),
+        bentuk_pemegang: val('bentuk_pemegang'),
+        skala: val('skala')
+      },
+      titik: palRows.map(r => ({
+        no_urut: r.no_urut,
+        pal: r.pal,
+        x: r.x_insker,
+        y: r.y_insker,
+        keterangan: r.keterangan_insker,
+        poligon: r.poligon
+      }))
+    });
+
+    // Daftarkan ke server
+    const muatan = {
+      aksi: 'daftar_project',
+      slug: slug,
+      judul: namaProject,
+      zona: val('utm_zone'),
+      tolM: toleransiMeter(),
+      meta: {
+        judul: namaProject,
+        pemegang: namaPemegang(),
+        bentuk_pemegang: val('bentuk_pemegang'),
+        skala: val('skala')
+      },
+      titik: palRows.map(r => ({
+        no_urut: r.no_urut,
+        pal: r.pal,
+        x: r.x_insker,
+        y: r.y_insker,
+        ket: r.keterangan_insker,
+        poligon: r.poligon
+      }))
+    };
+
+    const r = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(muatan)
+    });
+    const j = await r.json();
+
+    updateProjectSelector();
+
+    document.getElementById('file_list').innerHTML =
+      '<li><strong>Project: ' + aman(namaProject) + '</strong></li>' +
+      '<li>Total titik: <strong>' + palRows.length + '</strong></li>' +
+      '<li>Zona UTM: <strong>' + aman(val('utm_zone')) + '</strong></li>' +
+      '<li>Toleransi: <strong>' + toleransiMeter().toFixed(2) + ' m</strong></li>';
+    document.getElementById('output_box').style.display = 'block';
+    document.getElementById('output_box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    if (j && j.ok) {
+      showError('');
+      document.getElementById('error_msg').style.display = 'none';
+      alert('✓ Project berhasil daftarkan ke server. Sekarang buka Menu "Proses dan Monitoring" untuk lihat tautan petugas.');
+    } else {
+      showError('Server: ' + (j && j.pesan || 'sebab tidak diketahui'));
+    }
+  } catch (err) {
+    console.error(err);
+    showError('Gagal: ' + err.message + '. Pastikan server SUDESKA sudah berjalan.');
+  }
+}
+
+// ═════════════════════════════════════════════
+// DRAFT
+// ═════════════════════════════════════════════
+function getAllFormData() {
+  const d = { dasar_hukum: getDasarHukumList(), pal: palData, judul: judulData,
+              judul_bulk: document.getElementById('judul_bulk').value,
+              saved_at: new Date().toLocaleString('id-ID') };
+  TEXT_IDS.concat(SELECT_IDS).forEach(function (id) { d[id] = val(id); });
+  return d;
+}
+
+function setAllFormData(d) {
+  if (!d) return;
+  TEXT_IDS.forEach(function (id) { if (d[id] !== undefined) setVal(id, d[id]); });
+  SELECT_IDS.forEach(function (id) { if (d[id]) setVal(id, d[id]); });
+  updateToleransi();
+  if (d.judul_bulk !== undefined) document.getElementById('judul_bulk').value = d.judul_bulk;
+  judulData = d.judul && d.judul.judul ? d.judul : judulKosong();
+  renderJudulHasil();
+  renderDasarHukum(d.dasar_hukum && d.dasar_hukum.length ? d.dasar_hukum : ['']);
+  if (Array.isArray(d.pal) && d.pal.length) {
+    palData = d.pal;
+    auditPAL();
+    renderPreview();
+  }
+}
+
+function saveDraft() {
+  const data = getAllFormData();
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    updateDraftLabel(data.saved_at);
+    showToast('Draft tersimpan – ' + data.saved_at);
+  } catch (e) {
+    showToast('Draft terlalu besar untuk disimpan di browser.', 'warn');
+  }
+}
+
+function loadDraft() {
+  const raw = localStorage.getItem(DRAFT_KEY);
+  if (!raw) { showToast('Tidak ada draft yang tersimpan.', 'warn'); return; }
+  try {
+    const data = JSON.parse(raw);
+    setAllFormData(data);
+    updateDraftLabel(data.saved_at);
+    showToast('Draft dimuat – disimpan ' + (data.saved_at || '-'));
+  } catch (e) {
+    showToast('Draft rusak, tidak bisa dimuat.', 'warn');
+  }
+}
+
+function resetForm() {
+  if (!confirm('Reset semua isian form? Draft yang tersimpan tidak akan dihapus.')) return;
+  TEXT_IDS.forEach(function (id) { setVal(id, ''); });
+  setVal('bentuk_pemegang', 'LMDH');
+  setVal('skala', '5000');
+  setVal('utm_zone', '49');
+  setVal('ik_jabatan_pejabat', '');
+  document.getElementById('dh_bulk').value = '';
+  renderDasarHukum(['']);
+  updateToleransi();
+  kosongkanJudul();
+  clearCSV();
+  showToast('Form direset.');
+}
+
+function autoSaveDraft() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(function () {
+    const data = getAllFormData();
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+      updateDraftLabel(data.saved_at + ' (otomatis)');
+    } catch (e) { /* kuota localStorage penuh — abaikan */ }
+  }, 1500);
+}
+
+function updateDraftLabel(text) {
+  const el = document.getElementById('draft_time');
+  if (el) el.textContent = text ? ' – tersimpan ' + text : '';
+}
+
+function initDraftBar() {
+  const raw = localStorage.getItem(DRAFT_KEY);
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    updateDraftLabel((data.saved_at || '-') + ' (belum dimuat)');
+  } catch (e) { /* abaikan */ }
+}
+
+function showToast(msg, type) {
+  let toast = document.getElementById('sudeska_toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'sudeska_toast';
+    toast.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);' +
+      'background:#1a7f4b;color:#fff;padding:10px 22px;border-radius:6px;font-size:0.85rem;' +
+      'font-weight:600;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,0.18);transition:opacity .3s;';
+    document.body.appendChild(toast);
+  }
+  toast.style.background = type === 'warn' ? '#b3261e' : '#1a7f4b';
+  toast.style.opacity = '1';
+  toast.textContent = msg;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { toast.style.opacity = '0'; }, 3000);
+}
+
+// ═════════════════════════════════════════════
+// INIT — paling bawah, setelah semua const terdefinisi
+// ═════════════════════════════════════════════
+renderDasarHukum(['']);
+updateToleransi();
+renderJudulHasil();
+initDraftBar();
+</script>
+
+  <script>
+    /* Halaman ini juga ditampilkan di dalam tab shell SUDESKA.
+       Saat di-embed, header halaman disembunyikan agar tidak dobel. */
+    if (window.self !== window.top) {
+      document.documentElement.classList.add('embedded');
+    }
+  </script>
+
+  <script>
+    function updateProjectSelector() {
+      const s = document.getElementById('pilih_project');
+      const p = ProjectManager.list();
+      s.innerHTML = '<option value="">-- Buat Project Baru --</option>' + p.map(x => '<option value="' + aman(x.slug) + '">' + aman(x.judul) + ' (' + (x.tanggalGenerate ? x.tanggalGenerate.substring(0,10) : '?') + ')</option>').join('');
+    }
+    function loadProjectFromSelector() {
+      const slug = document.getElementById('pilih_project').value;
+      if (!slug) { resetForm(); return; }
+      const p = ProjectManager.get(slug);
+      if (!p) { alert('Tidak ditemukan'); return; }
+      document.getElementById('nama_project').value = p.judul;
+      document.getElementById('nama_kth').value = p.meta.pemegang || '';
+      document.getElementById('bentuk_pemegang').value = p.meta.bentuk_pemegang || '';
+      document.getElementById('skala').value = p.meta.skala || '';
+      document.getElementById('utm_zone').value = p.zona || '';
+      autoSaveDraft();
+    }
+    function aman(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    window.addEventListener('load', function() { updateProjectSelector(); });
+  </script>
+
+</body>
+</html>

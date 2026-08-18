@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Form Petugas - SUDESKA</title>
+<style>
+  :root{
+    --brand:#1a7f4b; --brand-dark:#14633b; --brand-soft:#eaf4ee;
+    --ink:#1f2933; --ink-soft:#4b5563; --muted:#6b7280;
+    --line:#e3e7ea; --field-line:#d3d9de; --canvas:#f5f7f6;
+    --ok:#14633b; --warn:#b3261e; --tunda:#8a6d1f; --tunda-soft:#fdf6e3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,sans-serif;background:var(--canvas);color:var(--ink);font-size:15px;line-height:1.5}
+
+  header{background:#fff;border-bottom:1px solid var(--line);padding:11px 16px;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:0.95rem;font-weight:600}
+  header p{margin:2px 0 0;font-size:0.76rem;color:var(--muted)}
+  .bar{height:5px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:9px}
+  .bar span{display:block;height:100%;background:var(--brand);width:0;transition:width .2s}
+
+  .jaringan{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:0.74rem}
+  .titik{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
+  .titik.sambung{background:var(--brand)}
+  .titik.putus{background:var(--tunda)}
+
+  main{max-width:620px;margin:0 auto;padding:16px 16px 92px}
+
+  .kartu{background:#fff;border:1px solid var(--line);border-radius:10px;padding:15px 16px;margin-bottom:14px}
+  .kartu h2{margin:0 0 11px;font-size:0.74rem;font-weight:700;color:var(--brand-dark);text-transform:uppercase;letter-spacing:.3px}
+
+  .baris{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #f1f4f6;font-size:0.85rem}
+  .baris:last-child{border-bottom:0}
+  .baris span:first-child{color:var(--muted)}
+  .baris span:last-child{font-weight:600;text-align:right}
+
+  label{display:block;font-size:0.78rem;color:var(--muted);margin:11px 0 4px}
+  input,select,textarea{width:100%;font-family:inherit;font-size:0.95rem;border:1px solid var(--field-line);border-radius:7px;padding:10px 11px;background:#fff;color:var(--ink)}
+  textarea{min-height:74px;resize:vertical}
+  input:disabled{background:var(--canvas);color:var(--muted)}
+
+  button{font-family:inherit;font-size:0.87rem;font-weight:600;border-radius:7px;padding:11px 16px;cursor:pointer;border:1px solid var(--brand);background:var(--brand);color:#fff}
+  button.putih{background:#fff;color:var(--ink-soft);border-color:var(--field-line)}
+  button:disabled{background:var(--canvas);border-color:var(--line);color:#a3aab1;cursor:not-allowed}
+
+  .nav{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+  .nav select{flex:1}
+
+  .tanda{display:inline-block;padding:4px 12px;border-radius:999px;font-size:0.8rem;font-weight:700}
+  .tanda.valid{background:var(--brand-soft);color:var(--brand-dark)}
+  .tanda.cek{background:#fdecea;color:var(--warn)}
+  .tanda.tunda{background:var(--tunda-soft);color:var(--tunda)}
+
+  .submit-area{display:flex;justify-content:center;margin-top:20px;margin-bottom:20px}
+  .submit-area button{width:100%;max-width:300px;padding:14px 32px;font-size:0.95rem}
+
+  .csv-upload{border:2px dashed var(--brand);border-radius:10px;padding:20px;text-align:center;background:var(--brand-soft);margin:12px 0;cursor:pointer}
+  .csv-upload.drag{background:#e8f5e9;border-color:var(--ok)}
+  .csv-upload p{margin:0 0 12px;color:var(--muted);font-size:0.9rem}
+  .csv-upload input[type="file"]{display:none}
+
+  .peringatan-list{background:var(--tunda-soft);border-left:4px solid var(--tunda);padding:12px;border-radius:5px;margin:9px 0;font-size:0.85rem}
+  .peringatan-list strong{color:var(--tunda);display:block;margin-bottom:6px}
+
+  .pesan{font-size:0.78rem;color:var(--muted);margin:9px 0 0}
+  .pesan.ok{color:var(--ok);font-weight:600}
+  .pesan.warn{color:var(--warn);font-weight:600}
+  .pesan.tunda{color:var(--tunda);font-weight:600}
+
+  #gagal{max-width:620px;margin:40px auto;padding:0 16px;display:none}
+</style>
+</head>
+<body>
+
+<div id="gagal">
+  <div class="kartu">
+    <h2>Form tidak bisa dibuka</h2>
+    <p id="pesanGagal" class="pesan warn"></p>
+    <p class="pesan">Hubungi operator untuk mendapatkan tautan yang benar.</p>
+  </div>
+</div>
+
+<div id="aplikasi" style="display:none">
+  <header>
+    <h1 id="judul"></h1>
+    <p id="subjudul"></p>
+    <div class="bar"><span id="bar"></span></div>
+    <div class="jaringan"><span id="titikJaringan" class="titik"></span><span id="tekJaringan"></span></div>
+  </header>
+
+  <main>
+    <div class="nav">
+      <button class="putih" id="prev" type="button">&larr;</button>
+      <select id="lompat"></select>
+      <button class="putih" id="next" type="button">&rarr;</button>
+    </div>
+
+    <div class="kartu">
+      <h2>Titik yang Diukur</h2>
+      <div id="infoTitik"></div>
+    </div>
+
+    <!-- Conditional: Tampil jika pilih nomor urut -->
+    <div id="form-manual-otomatis" class="kartu">
+      <h2>Hasil Ukur</h2>
+      <label for="metode">Metode koordinat</label>
+      <select id="metode">
+        <option value="manual_utm">Manual UTM (ketik X/Y)</option>
+        <option value="gps_otomatis">Otomatis GPS Perangkat</option>
+      </select>
+      <label for="x">X Pelaksanaan (UTM meter)</label>
+      <input id="x" type="text" inputmode="decimal" />
+      <label for="y">Y Pelaksanaan (UTM meter)</label>
+      <input id="y" type="text" inputmode="decimal" />
+      <button class="putih" id="gps" type="button" style="margin-top:12px;width:100%">Ambil Titik GPS</button>
+      <p class="pesan" id="pesanGps"></p>
+    </div>
+
+    <!-- Conditional: Tampil hanya jika pilih "Unggah CSV" -->
+    <div id="form-csv-upload" class="kartu" style="display:none">
+      <h2>Hasil Ukur</h2>
+      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:12px">Pilih atau drag file CSV untuk mengupload hasil pengukuran</p>
+      <div class="csv-upload" id="csvDropZone">
+        <p>📤 <strong>Klik atau drag file CSV di sini</strong></p>
+        <p style="font-size:0.85rem;color:var(--muted)">Format: No, Urut, PAL, X, Y, Keterangan</p>
+        <input type="file" id="fileCSV" accept=".csv" />
+      </div>
+      <div id="csvStatus" style="display:none;margin-top:12px">
+        <p class="pesan ok" id="csvMessage"></p>
+        <div id="csvPreview" style="margin-top:12px;padding:12px;background:var(--canvas);border-radius:7px;font-size:0.85rem;overflow-x:auto"></div>
+      </div>
+    </div>
+
+    <div class="kartu">
+      <h2>Peringatan</h2>
+      <div id="peringatan"></div>
+      <label for="catatan">Catatan lapangan</label>
+      <textarea id="catatan" placeholder="Wajib diisi bila status Cek Validasi"></textarea>
+    </div>
+
+    <div class="kartu">
+      <h2>Identitas</h2>
+      <label for="pelaksana">Nama pelaksana</label>
+      <input id="pelaksana" type="text" />
+      <label for="tanggal">Tanggal pelaksanaan</label>
+      <input id="tanggal" type="date" />
+    </div>
+
+    <div class="kartu">
+      <h2>Pengiriman</h2>
+      <div id="ringkasKirim"></div>
+      <p class="pesan" id="pesanKirim"></p>
+    </div>
+
+    <!-- Submit button - centered -->
+    <div class="submit-area">
+      <button id="kirim" type="button">Submit</button>
+    </div>
+  </main>
+</div>
+
+<script>
+/* =====================================================================
+   SUDESKA - Form Petugas Lapangan
+
+   Data rencana ikut ke perangkat petugas karena dipakai sebagai
+   pembanding peringatan, sehingga peringatan tetap muncul walau tanpa
+   sinyal. Yang dijaga adalah tampilannya: koordinat rencana tidak pernah
+   dimunculkan di layar ini.
+
+   Kiriman ke server hanya untuk mencatat masuknya entri. Bila sinyal
+   tidak ada, entri tertahan di perangkat dan terkirim sendiri begitu
+   jaringan tersambung. Bila memang tidak pernah ada sinyal, tersedia
+   jalur unduh CSV untuk diserahkan ke operator secara manual.
+   ===================================================================== */
+
+var par = new URLSearchParams(location.search);
+var SLUG = (par.get('p') || '').trim();
+var REGU = (par.get('regu') || '').trim();
+
+var rencana = null;      // { slug, nama, pemegang, tolM, zona, titik[] }
+var isi = {};            // { no_urut: { metode, x, y, lat, lon, catatan, ... , terkirim } }
+var ke = 0;
+var sedangKirim = false;
+
+function el(id) { return document.getElementById(id); }
+function kunciRencana() { return 'sudeska_rencana_' + SLUG; }
+function kunciIsi() { return 'sudeska_isian_' + SLUG + '_' + (REGU || 'umum'); }
+
+function ang(v) {
+  if (v === null || v === undefined) return NaN;
+  var s = String(v).trim().replace(/\s/g, '').replace(',', '.');
+  return s === '' ? NaN : Number(s);
+}
+function ada(v) { return isFinite(ang(v)); }
+
+/* Konversi lat/lon WGS84 ke UTM - rumus sama dengan XLSForm dan server. */
+function keUTM(lat, lon, zona) {
+  var e2 = 0.0066943799901413165, ep2 = e2 / (1 - e2), a = 6378137, k0 = 0.9996;
+  var p = lat * Math.PI / 180, l = lon * Math.PI / 180, l0 = ((zona * 6) - 183) * Math.PI / 180;
+  var N = a / Math.sqrt(1 - e2 * Math.sin(p) * Math.sin(p));
+  var T = Math.tan(p) * Math.tan(p);
+  var C = ep2 * Math.cos(p) * Math.cos(p);
+  var A = Math.cos(p) * (l - l0);
+  var M = a * ((1 - e2/4 - 3*e2*e2/64 - 5*e2*e2*e2/256) * p
+    - (3*e2/8 + 3*e2*e2/32 + 45*e2*e2*e2/1024) * Math.sin(2*p)
+    + (15*e2*e2/256 + 45*e2*e2*e2/1024) * Math.sin(4*p)
+    - (35*e2*e2*e2/3072) * Math.sin(6*p));
+  var X = k0 * N * (A + (1 - T + C) * Math.pow(A,3)/6
+    + (5 - 18*T + T*T + 72*C - 58*ep2) * Math.pow(A,5)/120) + 500000;
+  var Y = k0 * (M + N * Math.tan(p) * (A*A/2
+    + (5 - T + 9*C + 4*C*C) * Math.pow(A,4)/24
+    + (61 - 58*T + T*T + 600*C - 330*ep2) * Math.pow(A,6)/720));
+  if (lat < 0) Y += 10000000;
+  return { x: X, y: Y };
+}
+
+/* Perhitungan peringatan. Memakai koordinat rencana sebagai pembanding,
+   tapi hasil yang dikembalikan hanya jarak dan status - tidak ada satu
+   pun bagian tampilan yang membaca t.x / t.y secara langsung. */
+function hitung(t) {
+  var h = isi[t.no_urut] || {};
+  var o = { metode: h.metode || 'manual_utm', terisi: false };
+
+  if (o.metode === 'gps_otomatis' && ada(h.lat) && ada(h.lon)) {
+    var u = keUTM(ang(h.lat), ang(h.lon), Number(rencana.zona));
+    o.x = u.x; o.y = u.y;
+  } else {
+    o.x = ang(h.x); o.y = ang(h.y);
+  }
+
+  if (!isFinite(o.x) || !isFinite(o.y)) return o;
+  if (!ada(t.x) || !ada(t.y)) return o;
+
+  o.terisi = true;
+  o.jarak = Math.sqrt(Math.pow(o.x - ang(t.x), 2) + Math.pow(o.y - ang(t.y), 2));
+  o.status = o.jarak <= Number(rencana.tolM) ? 'Valid' : 'Cek Validasi';
+  return o;
+}
+
+function simpanIsi() {
+  try { localStorage.setItem(kunciIsi(), JSON.stringify(isi)); } catch (e) {}
+}
+
+/* ---------- Pemuatan data rencana ---------- */
+
+async function muatRencana() {
+  if (!SLUG) {
+    return gagal('Tautan tidak menyebutkan project. Alamat harus memuat bagian ?p=nama_project.');
+  }
+
+  // Coba ambil versi terbaru dari server; kalau gagal, pakai salinan
+  // yang sudah tersimpan di perangkat supaya tetap bisa dipakai offline.
+  try {
+    var r = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi: 'ambil_project', p: SLUG, mode: 'petugas' }),
+      cache: 'no-store'
+    });
+    var j = await r.json();
+    if (j && j.ok && j.project && j.project.titik && j.project.titik.length) {
+      rencana = j.project;
+      try { localStorage.setItem(kunciRencana(), JSON.stringify(rencana)); } catch (e) {}
+    }
+  } catch (e) { /* offline - lanjut ke salinan lokal */ }
+
+  if (!rencana) {
+    try { rencana = JSON.parse(localStorage.getItem(kunciRencana()) || 'null'); } catch (e) { rencana = null; }
+  }
+
+  if (!rencana) {
+    return gagal('Data rencana belum tersimpan di perangkat ini dan server tidak terjangkau. '
+               + 'Buka tautan ini sekali saat masih ada sinyal, setelah itu bisa dipakai offline.');
+  }
+
+  // Satu project bisa dibagi ke beberapa regu lewat batas nomor urut
+  // pada tautan, sehingga tiap regu hanya melihat bagiannya sendiri.
+  var dari = ang(par.get('dari'));
+  var sampai = ang(par.get('sampai'));
+  if (isFinite(dari) || isFinite(sampai)) {
+    rencana.titik = rencana.titik.filter(function (t) {
+      var n = ang(t.no_urut);
+      if (isFinite(dari) && isFinite(n) && n < dari) return false;
+      if (isFinite(sampai) && isFinite(n) && n > sampai) return false;
+      return true;
+    });
+    if (!rencana.titik.length) {
+      return gagal('Tautan ini menunjuk rentang titik yang kosong. Minta tautan baru kepada operator.');
+    }
+  }
+
+  try { isi = JSON.parse(localStorage.getItem(kunciIsi()) || '{}'); } catch (e) { isi = {}; }
+
+  el('aplikasi').style.display = '';
+  el('judul').textContent = rencana.nama || 'Form Petugas';
+  gambar();
+  perbaruiJaringan();
+  kirimTertunda();
+}
+
+function gagal(pesan) {
+  el('gagal').style.display = '';
+  el('pesanGagal').textContent = pesan;
+}
+
+/* ---------- Tampilan ---------- */
+
+function tandaStatus(c, terkirim) {
+  if (!c.terisi) return '<span class="tanda tunda">Belum diisi</span>';
+  var t = c.status === 'Valid' ? '<span class="tanda valid">Valid</span>'
+                               : '<span class="tanda cek">Cek Validasi</span>';
+  return t + (terkirim ? '' : ' <span class="tanda tunda">Belum terkirim</span>');
+}
+
+function gambar() {
+  var t = rencana.titik[ke];
+  var h = isi[t.no_urut] || {};
+  var c = hitung(t);
+
+  el('subjudul').textContent = (REGU ? REGU + ' – ' : '') + 'Titik ' + (ke + 1) + ' dari ' + rencana.titik.length;
+
+  var terisi = rencana.titik.filter(function (x) { return hitung(x).terisi; }).length;
+  el('bar').style.width = (rencana.titik.length ? terisi / rencana.titik.length * 100 : 0).toFixed(1) + '%';
+
+  el('prev').disabled = ke === 0;
+  el('next').disabled = ke >= rencana.titik.length - 1;
+
+  el('lompat').innerHTML = '<option value="unggah_csv">📤 Unggah CSV</option>' + rencana.titik.map(function (x, i) {
+    var c2 = hitung(x);
+    var tanda = c2.terisi ? (sudahTerkirim(x.no_urut) ? '✔ ' : '○ ') : '';
+    return '<option value="' + i + '"' + (i === ke ? ' selected' : '') + '>' + tanda + (x.pal || ('No ' + x.no_urut)) + '</option>';
+  }).join('');
+
+  // Sengaja tanpa koordinat rencana - hanya penanda titik.
+  el('infoTitik').innerHTML = [
+    ['Nomor urut', t.no_urut],
+    ['PAL', t.pal || '-'],
+    ['Poligon', t.poligon || '-'],
+    ['Keterangan', t.ket || '-'],
+    ['Toleransi', Number(rencana.tolM).toFixed(2) + ' m']
+  ].map(function (p) {
+    return '<div class="baris"><span>' + p[0] + '</span><span>' + String(p[1]) + '</span></div>';
+  }).join('');
+
+  el('metode').value = h.metode || 'manual_utm';
+  el('x').value = h.x || '';
+  el('y').value = h.y || '';
+  el('catatan').value = h.catatan || '';
+  el('pelaksana').value = h.pelaksana || '';
+  el('tanggal').value = h.tanggal || '';
+
+  var manual = (h.metode || 'manual_utm') === 'manual_utm';
+  el('x').disabled = !manual;
+  el('y').disabled = !manual;
+  el('gps').disabled = manual;
+  el('pesanGps').textContent = (!manual && h.lat !== undefined)
+    ? 'GPS: ' + Number(h.lat).toFixed(6) + ', ' + Number(h.lon).toFixed(6) + (h.akurasi ? ' (akurasi ' + h.akurasi + ' m)' : '')
+    : (manual ? 'Metode manual: ketik X/Y di atas.' : 'Belum ada titik GPS.');
+
+  el('peringatan').innerHTML = c.terisi
+    ? '<div class="baris"><span>Simpangan dari rencana</span><span>' + c.jarak.toFixed(3) + ' m</span></div>'
+      + '<div class="baris"><span>Status</span><span>' + tandaStatus(c, sudahTerkirim(t.no_urut)) + '</span></div>'
+      + (c.status === 'Cek Validasi'
+          ? '<p class="pesan warn">Simpangan melebihi toleransi ' + Number(rencana.tolM).toFixed(2) + ' m. Ukur ulang, atau isi alasannya pada catatan lapangan.</p>'
+          : '<p class="pesan ok">Simpangan masih dalam toleransi.</p>')
+    : '<p class="pesan">Belum ada hasil ukur untuk titik ini.</p>';
+
+  // Show/hide form based on dropdown selection
+  if (el('lompat').value === 'unggah_csv') {
+    el('form-manual-otomatis').style.display = 'none';
+    el('form-csv-upload').style.display = 'block';
+  } else {
+    el('form-manual-otomatis').style.display = 'block';
+    el('form-csv-upload').style.display = 'none';
+  }
+
+  // Update warning list - show nomor yang ada Cek Validasi
+  var nomorCekValidasi = rencana.titik
+    .filter(function (x) { return hitung(x).status === 'Cek Validasi'; })
+    .map(function (x) { return x.pal || ('No ' + x.no_urut); });
+
+  if (nomorCekValidasi.length > 0) {
+    var warningMsg = document.querySelector('.peringatan-list');
+    if (!warningMsg) {
+      warningMsg = document.createElement('div');
+      warningMsg.className = 'peringatan-list';
+      el('peringatan').parentNode.insertBefore(warningMsg, el('peringatan').nextSibling);
+    }
+    warningMsg.innerHTML = '<strong>⚠️ Nomor yang perlu perbaikan atau catatan:</strong>' + nomorCekValidasi.join(', ');
+  } else {
+    var existingWarning = document.querySelector('.peringatan-list');
+    if (existingWarning) existingWarning.remove();
+  }
+
+  gambarRingkasKirim();
+}
+
+function gambarRingkasKirim() {
+  var terisi = rencana.titik.filter(function (x) { return hitung(x).terisi; });
+  var tertunda = terisi.filter(function (x) { return !sudahTerkirim(x.no_urut); });
+  el('ringkasKirim').innerHTML = [
+    ['Titik terisi', terisi.length + ' dari ' + rencana.titik.length],
+    ['Sudah terkirim', String(terisi.length - tertunda.length)],
+    ['Menunggu kirim', String(tertunda.length)]
+  ].map(function (p) {
+    return '<div class="baris"><span>' + p[0] + '</span><span>' + p[1] + '</span></div>';
+  }).join('');
+  el('kirim').disabled = tertunda.length === 0 || sedangKirim;
+}
+
+function perbaruiJaringan() {
+  var sambung = navigator.onLine;
+  el('titikJaringan').className = 'titik ' + (sambung ? 'sambung' : 'putus');
+  el('tekJaringan').textContent = sambung ? 'Jaringan tersambung' : 'Tanpa jaringan - entri ditahan di perangkat';
+}
+
+/* ---------- Perubahan isian ---------- */
+
+function ubah(nama, nilai) {
+  var t = rencana.titik[ke];
+  if (!isi[t.no_urut]) isi[t.no_urut] = { metode: 'manual_utm' };
+  isi[t.no_urut][nama] = nilai;
+  if ((nama === 'x' || nama === 'y') && String(nilai).trim() !== '') isi[t.no_urut].metode = 'manual_utm';
+  isi[t.no_urut].terkirim = false;      // isian berubah, perlu dikirim ulang
+  simpanIsi();
+  gambar();
+  kirimTertunda();
+}
+
+el('metode').addEventListener('change', function (e) { ubah('metode', e.target.value); });
+[['x','x'],['y','y'],['catatan','catatan'],['pelaksana','pelaksana'],['tanggal','tanggal']].forEach(function (p) {
+  el(p[0]).addEventListener('input', function (e) { ubah(p[1], e.target.value); });
+});
+
+el('prev').addEventListener('click', function () { if (ke > 0) { ke--; gambar(); } });
+el('next').addEventListener('click', function () { if (ke < rencana.titik.length - 1) { ke++; gambar(); } });
+el('lompat').addEventListener('change', function (e) {
+  if (e.target.value === 'unggah_csv') {
+    // CSV Upload mode - don't change ke
+  } else {
+    ke = Number(e.target.value);
+  }
+  gambar();
+});
+
+el('gps').addEventListener('click', function () {
+  if (!navigator.geolocation) { el('pesanGps').textContent = 'Perangkat ini tidak menyediakan layanan lokasi.'; return; }
+  el('pesanGps').textContent = 'Mengambil titik GPS...';
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    var t = rencana.titik[ke];
+    if (!isi[t.no_urut]) isi[t.no_urut] = {};
+    isi[t.no_urut].metode = 'gps_otomatis';
+    isi[t.no_urut].lat = pos.coords.latitude;
+    isi[t.no_urut].lon = pos.coords.longitude;
+    isi[t.no_urut].akurasi = pos.coords.accuracy ? pos.coords.accuracy.toFixed(1) : '';
+    isi[t.no_urut].terkirim = false;
+    simpanIsi();
+    gambar();
+    kirimTertunda();
+  }, function (err) {
+    el('pesanGps').textContent = 'Gagal mengambil GPS: ' + err.message;
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+});
+
+/* ---------- Pengiriman ke server ---------- */
+
+/* Sidik isian sebuah titik. Dipakai untuk memastikan yang ditandai
+   terkirim benar-benar isian yang dikirim - bukan versi yang sempat
+   diubah petugas selagi pengiriman berlangsung. */
+function sidik(no) {
+  var h = isi[no] || {};
+  return [h.metode, h.x, h.y, h.lat, h.lon, h.akurasi, h.catatan, h.pelaksana, h.tanggal].join('|');
+}
+
+/* Satu-satunya penentu status kirim, dipakai tampilan maupun antrean. */
+function sudahTerkirim(no) {
+  var h = isi[no] || {};
+  return h.sidikTerkirim === sidik(no);
+}
+
+function daftarTertunda() {
+  return rencana.titik.filter(function (t) {
+    return hitung(t).terisi && !sudahTerkirim(t.no_urut);
+  });
+}
+
+async function kirimTertunda(diminta) {
+  if (sedangKirim) return;
+  var tertunda = daftarTertunda();
+  if (!tertunda.length) { gambarRingkasKirim(); return; }
+
+  if (!navigator.onLine) {
+    el('pesanKirim').className = 'pesan tunda';
+    el('pesanKirim').textContent = tertunda.length + ' titik menunggu jaringan. Terkirim sendiri begitu tersambung.';
+    return;
+  }
+
+  sedangKirim = true;
+  gambarRingkasKirim();
+  if (diminta) { el('pesanKirim').className = 'pesan'; el('pesanKirim').textContent = 'Mengirim...'; }
+
+  // sidik direkam sebelum kirim, dibandingkan lagi sesudah balasan tiba
+  var sidikSaatKirim = {};
+  tertunda.forEach(function (t) { sidikSaatKirim[t.no_urut] = sidik(t.no_urut); });
+
+  var muatan = tertunda.map(function (t) {
+    var h = isi[t.no_urut] || {};
+    return {
+      no_urut: t.no_urut, metode: h.metode || 'manual_utm',
+      x: h.x || '', y: h.y || '',
+      lat: h.lat === undefined ? '' : h.lat,
+      lon: h.lon === undefined ? '' : h.lon,
+      akurasi: h.akurasi || '', catatan: h.catatan || '',
+      pelaksana: h.pelaksana || '', tanggal: h.tanggal || ''
+    };
+  });
+
+  try {
+    var r = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi: 'kirim_hasil', slug: SLUG, regu: REGU, isian: muatan })
+    });
+    var j = await r.json();
+    if (j && j.ok) {
+      (j.putusan || []).forEach(function (p) {
+        if (!isi[p.no_urut]) return;
+        // Hanya tandai terkirim bila isiannya belum berubah sejak dikirim.
+        if (sidik(p.no_urut) === sidikSaatKirim[p.no_urut]) {
+          isi[p.no_urut].terkirim = true;
+          isi[p.no_urut].sidikTerkirim = sidikSaatKirim[p.no_urut];
+        }
+      });
+      simpanIsi();
+      el('pesanKirim').className = 'pesan ok';
+      el('pesanKirim').textContent = j.diterima + ' titik tercatat di operator.';
+    } else {
+      el('pesanKirim').className = 'pesan warn';
+      el('pesanKirim').textContent = 'Ditolak server: ' + ((j && j.pesan) || 'sebab tidak diketahui') + '. Entri tetap tersimpan di perangkat.';
+    }
+  } catch (e) {
+    el('pesanKirim').className = 'pesan tunda';
+    el('pesanKirim').textContent = 'Belum bisa mengirim. Entri ditahan dan dicoba lagi otomatis.';
+  }
+
+  sedangKirim = false;
+  gambar();
+
+  // Isian yang berubah selagi pengiriman berjalan langsung disusulkan.
+  if (daftarTertunda().length && navigator.onLine) {
+    setTimeout(function () { kirimTertunda(); }, 400);
+  }
+}
+
+el('kirim').addEventListener('click', function () { kirimTertunda(true); });
+
+window.addEventListener('online', function () { perbaruiJaringan(); kirimTertunda(); });
+window.addEventListener('offline', perbaruiJaringan);
+setInterval(function () { if (navigator.onLine) kirimTertunda(); }, 60000);
+
+/* ---------- Jalur cadangan: unggah CSV ---------- */
+
+function sel(v) {
+  var s = String(v === undefined || v === null ? '' : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function unggahCSV() {
+  el('fileCSV').click();
+}
+
+function bacaCSV(file) {
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var teks = e.target.result;
+    var baris = teks.split(/\r?\n/).map(function(b) { return b.trim(); }).filter(function(b) { return b.length > 0; });
+
+    if (baris.length < 2) {
+      tampilPesanCSV('File CSV kosong atau hanya header.', false);
+      return;
+    }
+
+    var jmlBerhasil = 0;
+    var daftarBerhasil = [];
+    for (var i = 1; i < baris.length; i++) {
+      var kolom = baris[i].split(',').map(function(k) { return k.trim().replace(/^"|"$/g, ''); });
+      if (kolom.length < 5) continue;
+
+      var noUrut = String(kolom[1] || kolom[0]).trim();
+      var x = kolom[3];
+      var y = kolom[4];
+      var ket = kolom[5] || '';
+
+      if (!noUrut || !x || !y) continue;
+
+      if (!rencana.titik.some(function(t) { return String(t.no_urut) === noUrut; })) continue;
+
+      if (!isi[noUrut]) isi[noUrut] = { metode: 'manual_utm' };
+      isi[noUrut].metode = 'manual_utm';
+      isi[noUrut].x = x;
+      isi[noUrut].y = y;
+      if (ket) isi[noUrut].catatan = ket;
+      isi[noUrut].terkirim = false;
+      jmlBerhasil++;
+      daftarBerhasil.push(noUrut);
+    }
+
+    if (jmlBerhasil === 0) {
+      tampilPesanCSV('Tidak ada baris yang valid di CSV (format: No, Urut, PAL, X, Y, Keterangan)', false);
+      return;
+    }
+
+    simpanIsi();
+    gambar();
+    kirimTertunda();
+    tampilPesanCSV(jmlBerhasil + ' titik berhasil diimpor: ' + daftarBerhasil.join(', '), true);
+  };
+  reader.readAsText(file);
+}
+
+function tampilPesanCSV(pesan, sukses) {
+  var status = el('csvStatus');
+  var msg = el('csvMessage');
+  if (status && msg) {
+    status.style.display = 'block';
+    msg.textContent = pesan;
+    msg.className = sukses ? 'pesan ok' : 'pesan warn';
+  }
+}
+
+// CSV Upload handlers
+var csvDropZone = el('csvDropZone');
+if (csvDropZone) {
+  csvDropZone.addEventListener('click', function() {
+    el('fileCSV').click();
+  });
+
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function(eventName) {
+    csvDropZone.addEventListener(eventName, preventDefaults, false);
+  });
+
+  function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  ['dragenter', 'dragover'].forEach(function(eventName) {
+    csvDropZone.addEventListener(eventName, function() {
+      csvDropZone.classList.add('drag');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(function(eventName) {
+    csvDropZone.addEventListener(eventName, function() {
+      csvDropZone.classList.remove('drag');
+    });
+  });
+
+  csvDropZone.addEventListener('drop', function(e) {
+    var files = e.dataTransfer.files;
+    if (files.length > 0) bacaCSV(files[0]);
+  });
+}
+
+el('fileCSV').addEventListener('change', function(e) {
+  if (e.target.files && e.target.files[0]) {
+    bacaCSV(e.target.files[0]);
+    e.target.value = '';
+  }
+});
+
+muatRencana();
+</script>
+</body>
+</html>

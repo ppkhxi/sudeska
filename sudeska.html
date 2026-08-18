@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SUDESKA</title>
+  <style>
+    :root {
+      --brand: #1a7f4b;
+      --brand-dark: #14633b;
+      --brand-soft: #eaf4ee;
+      --ink: #1f2933;
+      --muted: #6b7280;
+      --line: #e3e7ea;
+      --surface: #ffffff;
+      --canvas: #f5f7f6;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      font-size: 14px;
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 0 24px;
+      height: 60px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: .01em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: .78rem;
+    }
+
+    .menu {
+      display: flex;
+      gap: 4px;
+      align-self: stretch;
+    }
+
+    .menu button {
+      position: relative;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: 0 16px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font: inherit;
+      font-size: .86rem;
+      font-weight: 600;
+    }
+
+    .menu button:hover {
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .menu button.active {
+      color: var(--brand-dark);
+      border-bottom-color: var(--brand);
+      background: transparent;
+    }
+
+    main {
+      position: relative;
+      min-height: 0;
+      padding: 16px;
+    }
+
+    .view {
+      display: none;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    .view.active { display: block; }
+
+    iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #fff;
+    }
+
+    @media (max-width: 640px) {
+      header {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 0;
+        height: auto;
+        padding: 0;
+      }
+
+      .brand { padding: 12px 16px; }
+      .menu { width: 100%; border-top: 1px solid var(--line); }
+      .menu button { flex: 1; padding: 12px 8px; }
+      main { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+          <h1>SUDESKA</h1>
+          <p class="subtitle">Setup project dan rekap Berita Acara</p>
+        </div>
+      </div>
+      <nav class="menu" aria-label="Menu utama">
+        <button type="button" class="active" data-view="setup">Setup Project</button>
+        <button type="button" data-view="proses">Proses Hasil Ukur & Monitoring</button>
+        <button type="button" data-view="rekap">Rekap Berita Acara</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="setup" class="view active" aria-label="Setup SUDESKA">
+        <iframe src="setup_project_sudeska.html" title="Setup SUDESKA"></iframe>
+      </section>
+      <section id="proses" class="view" aria-label="Proses SUDESKA">
+        <iframe src="proses_sudeska.html" title="Proses SUDESKA"></iframe>
+      </section>
+      <section id="rekap" class="view" aria-label="Rekap SUDESKA">
+        <iframe src="rekap_ba_sudeska.html" title="Rekap SUDESKA"></iframe>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll('[data-view]');
+    const views = document.querySelectorAll('.view');
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const target = button.dataset.view;
+        buttons.forEach((item) => item.classList.toggle('active', item === button));
+        views.forEach((view) => view.classList.toggle('active', view.id === target));
+      });
+    });
+  </script>
+</body>
+</html>

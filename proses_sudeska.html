@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proses Hasil Ukur - SUDESKA</title>
+  <script src="lib/xlsx.full.min.js"></script>
+  <script src="project_manager.js"></script>
+  <style>
+    :root {
+      --brand: #1a7f4b;
+      --brand-dark: #14633b;
+      --brand-soft: #eaf4ee;
+      --brand-line: #cbe3d5;
+      --ink: #1f2933;
+      --ink-soft: #4b5563;
+      --muted: #6b7280;
+      --line: #e3e7ea;
+      --field-line: #d3d9de;
+      --surface: #ffffff;
+      --canvas: #f5f7f6;
+      --ok: #14633b;
+      --warn: #b3261e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background: var(--canvas);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .card { width: 100%; background: transparent; }
+
+    .head {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .head::before {
+      content: "P";
+      display: grid; place-items: center;
+      width: 34px; height: 34px; flex-shrink: 0;
+      border-radius: 6px;
+      background: var(--brand); color: #fff;
+      font-size: 0.95rem; font-weight: 700;
+    }
+
+    .head h1 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--ink); }
+    .head p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+
+    .body {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 24px 40px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px 20px;
+      background: var(--surface);
+    }
+
+    .panel-title {
+      font-size: 0.8rem; font-weight: 700; color: var(--brand-dark);
+      text-transform: uppercase; letter-spacing: .4px;
+      margin: 0 0 14px; padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    input[type="file"] {
+      flex: 1 1 240px; min-width: 200px;
+      font-family: inherit; font-size: 0.83rem; color: var(--ink-soft);
+      border: 1px solid var(--field-line); border-radius: 6px;
+      padding: 7px 10px; background: #fff;
+    }
+
+    input[type="file"]::file-selector-button {
+      font-family: inherit; font-size: 0.8rem; font-weight: 600;
+      color: var(--ink-soft); background: var(--canvas);
+      border: 1px solid var(--field-line); border-radius: 5px;
+      padding: 5px 12px; margin-right: 10px; cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button:hover { background: #edf0f1; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--brand); border-radius: 6px;
+      padding: 8px 16px; cursor: pointer;
+      color: #fff; background: var(--brand);
+      font-family: inherit; font-weight: 600; font-size: 0.83rem;
+      transition: background-color .12s, border-color .12s;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--brand-dark); border-color: var(--brand-dark); }
+
+    .btn.secondary { background: #fff; color: var(--ink-soft); border-color: var(--field-line); }
+    .btn.secondary:hover:not(:disabled) { background: var(--canvas); border-color: #bcc4cb; color: var(--ink); }
+
+    .btn:disabled { background: var(--canvas); border-color: var(--line); color: #a3aab1; cursor: not-allowed; }
+
+    .btn.kecil { padding: 5px 11px; font-size: 0.78rem; }
+
+    .hint { margin: 12px 0 0; font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
+
+    .status { margin: 0; font-size: 0.83rem; line-height: 1.6; color: var(--ink-soft); }
+    .status.ok { color: var(--ok); font-weight: 600; }
+    .status.warn { color: var(--warn); font-weight: 600; }
+
+    /* ---------- Ringkasan rencana ---------- */
+    .ringkas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px 18px;
+      margin: 0;
+    }
+
+    .ringkas div { min-width: 0; }
+    .ringkas dt { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+    .ringkas dd { margin: 2px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--ink); word-break: break-word; }
+
+    /* ---------- Pilih mode ---------- */
+    .mode { display: inline-flex; border: 1px solid var(--field-line); border-radius: 6px; overflow: hidden; }
+
+    .mode button {
+      border: 0; background: #fff; cursor: pointer;
+      font: inherit; font-size: 0.8rem; font-weight: 600;
+      color: var(--muted); padding: 7px 16px;
+    }
+
+    .mode button + button { border-left: 1px solid var(--field-line); }
+    .mode button.active { background: var(--brand-soft); color: var(--brand-dark); }
+
+    .tampil { display: none; }
+    .tampil.active { display: block; }
+
+    /* ---------- Tabel entri ---------- */
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      max-height: 460px;
+    }
+
+    table { border-collapse: collapse; width: 100%; font-size: 0.79rem; min-width: 1040px; }
+
+    th, td {
+      border-bottom: 1px solid #eef1f3;
+      padding: 7px 10px; text-align: left; white-space: nowrap;
+    }
+
+    td { color: var(--ink-soft); }
+
+    th {
+      position: sticky; top: 0; background: var(--canvas); color: var(--ink-soft);
+      z-index: 1; font-weight: 600; border-bottom: 1px solid var(--line);
+    }
+
+    tbody tr:hover td { background: #fafcfb; }
+    tbody tr.terisi td { background: #f7fbf8; }
+    tbody tr.terisi:hover td { background: var(--brand-soft); }
+
+    td input.sel {
+      width: 118px; font-family: inherit; font-size: 0.78rem;
+      border: 1px solid var(--field-line); border-radius: 5px;
+      padding: 4px 7px; color: var(--ink); background: #fff;
+    }
+
+    td input.sel:focus { outline: 2px solid var(--brand-line); outline-offset: -1px; }
+    td input.sel.catatan { width: 190px; }
+
+    .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .tag.valid { background: var(--brand-soft); color: var(--brand-dark); }
+    .tag.cek { background: #fdecea; color: var(--warn); }
+    .tag.kosong { background: var(--canvas); color: var(--muted); }
+
+    /* ---------- Mode fokus ---------- */
+    .fokus-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .fokus-nav .posisi { font-size: 0.83rem; font-weight: 600; color: var(--ink-soft); }
+
+    .fokus-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+
+    .kotak { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: #fff; }
+    .kotak h3 {
+      margin: 0 0 10px; font-size: 0.76rem; font-weight: 700; color: var(--brand-dark);
+      text-transform: uppercase; letter-spacing: .3px;
+    }
+
+    .field { margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 3px; }
+
+    .field input, .field select, .field textarea {
+      width: 100%; font-family: inherit; font-size: 0.83rem;
+      border: 1px solid var(--field-line); border-radius: 6px;
+      padding: 7px 9px; color: var(--ink); background: #fff;
+    }
+
+    .field textarea { min-height: 64px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--brand-line); outline-offset: -1px; }
+
+    .baris-nilai { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid #f1f4f6; font-size: 0.82rem; }
+    .baris-nilai:last-child { border-bottom: 0; }
+    .baris-nilai span:first-child { color: var(--muted); }
+    .baris-nilai span:last-child { font-weight: 600; color: var(--ink); }
+
+    .foto-pratinjau {
+      display: block; width: 100%; max-height: 190px; object-fit: contain;
+      border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); margin-top: 8px;
+    }
+
+    .bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 10px; }
+    .bar span { display: block; height: 100%; background: var(--brand); width: 0; transition: width .2s; }
+
+    @media (max-width: 640px) {
+      .head { padding: 12px 16px; }
+      .body { padding: 16px 16px 32px; }
+      .panel { padding: 14px 16px; }
+    }
+
+    /* Saat di-embed dalam shell SUDESKA, sembunyikan header agar tidak dobel */
+    html.embedded header, html.embedded .head { display: none; }
+    html.embedded .container, html.embedded .body { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <section class="head">
+      <div>
+        <h1>Proses Hasil Ukur Lapangan</h1>
+        <p>Menggantikan peran KoboToolbox: memasukkan hasil ukur, menghitung validasi, lalu menyiapkan data untuk Rekap.</p>
+      </div>
+    </section>
+
+    <section class="body">
+      <!-- 1. Pilih Project -->
+      <div class="panel">
+        <p class="panel-title">1. Pilih Project</p>
+        <div class="row">
+          <div style="flex:1 1 300px">
+            <label for="pilihProject" style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:3px">Project</label>
+            <select id="pilihProject" style="width:100%; font-family:inherit; font-size:0.83rem; border:1px solid var(--field-line); border-radius:6px; padding:7px 9px">
+              <option value="">-- Pilih project dari Setup --</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">Pilih project yang sudah dibuat di Menu Setup Project.</p>
+        <p id="statusRencana" class="status" style="margin-top:12px">Belum ada project terpilih.</p>
+        <dl id="ringkasRencana" class="ringkas" style="margin-top:14px; display:none"></dl>
+      </div>
+
+      <!-- 2. Form untuk petugas lapangan -->
+      <div class="panel" id="panelForm" style="display:none">
+        <p class="panel-title">2. Form Petugas Lapangan</p>
+        <div class="row">
+          <div style="flex:1 1 220px">
+            <label for="fRegu" style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:3px">Nama petugas / regu</label>
+            <input id="fRegu" type="text" placeholder="Contoh: Regu 1"
+                   style="width:100%; font-family:inherit; font-size:0.83rem; border:1px solid var(--field-line); border-radius:6px; padding:7px 9px" />
+          </div>
+          <div style="flex:0 1 150px">
+            <label for="fDari" style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:3px">Titik dari (opsional)</label>
+            <input id="fDari" type="number" min="1"
+                   style="width:100%; font-family:inherit; font-size:0.83rem; border:1px solid var(--field-line); border-radius:6px; padding:7px 9px" />
+          </div>
+          <div style="flex:0 1 150px">
+            <label for="fSampai" style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:3px">Sampai (opsional)</label>
+            <input id="fSampai" type="number" min="1"
+                   style="width:100%; font-family:inherit; font-size:0.83rem; border:1px solid var(--field-line); border-radius:6px; padding:7px 9px" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button id="btnBuatForm" class="btn" type="button">Daftarkan Project &amp; Terbitkan Tautan</button>
+        </div>
+        <p id="statusForm" class="status" style="margin-top:12px">Project belum didaftarkan ke server.</p>
+
+        <div id="kotakTautan" style="display:none; margin-top:14px">
+          <p style="margin:0 0 6px; font-size:0.76rem; color:var(--muted); text-transform:uppercase; letter-spacing:.3px">Tautan untuk dicantumkan di surat</p>
+          <div class="row" style="gap:8px">
+            <input id="tautanForm" type="text" readonly
+                   style="flex:1 1 300px; font-family:Consolas,monospace; font-size:0.82rem; border:1px solid var(--field-line); border-radius:6px; padding:8px 10px; background:var(--canvas); color:var(--ink)" />
+            <button id="btnSalinTautan" class="btn secondary kecil" type="button">Salin</button>
+          </div>
+          <p class="hint">
+            Tautan ini mengikuti alamat tempat SUDESKA dijalankan. Selama masih localhost, tautan hanya terbuka di
+            komputer ini. Setelah dipindahkan ke server, alamatnya berubah sendiri tanpa perlu mengubah apa pun.
+          </p>
+        </div>
+
+        <p class="hint">
+          Mendaftarkan project menyimpan data rencana di server, lalu menerbitkan tautan untuk dicantumkan di surat
+          tugas. Petugas cukup membukanya sekali saat masih ada sinyal &mdash; sesudah itu form bekerja penuh secara
+          offline, termasuk peringatan simpangan terhadap toleransi. Koordinat rencana dipakai sebagai pembanding,
+          tapi tidak pernah ditampilkan di layar petugas. Entri yang belum terkirim ditahan di perangkat dan naik
+          sendiri begitu jaringan tersambung.
+        </p>
+      </div>
+
+      <!-- 3. Monitoring -->
+      <div class="panel" id="panelMonitor" style="display:none">
+        <p class="panel-title">
+          <span>3. Monitoring Kiriman Petugas</span>
+          <span class="row" style="gap:8px">
+            <label style="font-size:0.74rem; color:var(--muted); display:flex; align-items:center; gap:5px; text-transform:none; letter-spacing:0">
+              <input id="fSegar" type="checkbox" style="width:auto" /> segarkan otomatis
+            </label>
+            <button id="btnSegarkan" class="btn secondary kecil" type="button">Segarkan</button>
+          </span>
+        </p>
+        <div id="ringkasMonitor"></div>
+        <div class="bar"><span id="barMonitor"></span></div>
+        <div class="table-wrap" style="margin-top:14px; max-height:340px">
+          <table id="tabelMonitor">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button id="btnTarik" class="btn secondary" type="button">Tarik Hasil ke Tabel Entri</button>
+        </div>
+        <p id="statusMonitor" class="status" style="margin-top:12px"></p>
+      </div>
+
+      <!-- 3. Entri hasil ukur -->
+      <div class="panel" id="panelEntri" style="display:none">
+        <p class="panel-title">
+          <span>4. Hasil Ukur Lapangan</span>
+          <span class="mode">
+            <button id="modeTabel" type="button" class="active">Tabel</button>
+            <button id="modeFokus" type="button">Fokus</button>
+          </span>
+        </p>
+
+        <div class="row" style="margin-bottom:14px">
+          <input id="fileImpor" type="file" accept=".csv,.xlsx,.xls" />
+          <button id="btnImpor" class="btn secondary" type="button">Impor Hasil Alat GPS</button>
+          <button id="btnKosongkan" class="btn secondary" type="button">Kosongkan Semua Hasil</button>
+        </div>
+        <p id="statusImpor" class="status"></p>
+
+        <!-- Tampilan tabel -->
+        <div id="tampilTabel" class="tampil active" style="margin-top:14px">
+          <div class="table-wrap">
+            <table id="tabelEntri">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="hint">
+            Kolom Penataan Batas mT/mS bersifat opsional. Bila dibiarkan kosong, tab Rekap memakai koordinat
+            pelaksanaan sebagai isian kolom tersebut &mdash; sama seperti perilaku Kobo selama ini.
+          </p>
+        </div>
+
+        <!-- Tampilan fokus -->
+        <div id="tampilFokus" class="tampil" style="margin-top:14px">
+          <div class="fokus-nav">
+            <button id="btnPrev" class="btn secondary kecil" type="button">&larr; Sebelumnya</button>
+            <span id="posisiFokus" class="posisi"></span>
+            <button id="btnNext" class="btn secondary kecil" type="button">Berikutnya &rarr;</button>
+            <select id="lompatTitik" style="margin-left:auto; font-family:inherit; font-size:0.8rem; padding:6px 9px; border:1px solid var(--field-line); border-radius:6px"></select>
+          </div>
+          <div class="fokus-grid">
+            <div class="kotak">
+              <h3>Titik Rencana</h3>
+              <div id="infoRencana"></div>
+            </div>
+            <div class="kotak">
+              <h3>Hasil Ukur</h3>
+              <div class="field">
+                <label for="fMetode">Metode koordinat</label>
+                <select id="fMetode">
+                  <option value="manual_utm">Manual UTM (input X/Y)</option>
+                  <option value="gps_otomatis">Otomatis GPS Perangkat</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="fX">X Pelaksanaan (UTM meter)</label>
+                <input id="fX" type="text" inputmode="decimal" placeholder="Contoh: 400388.003" />
+              </div>
+              <div class="field">
+                <label for="fY">Y Pelaksanaan (UTM meter)</label>
+                <input id="fY" type="text" inputmode="decimal" placeholder="Contoh: 9220439.284" />
+              </div>
+              <button id="btnGPS" class="btn secondary kecil" type="button">Ambil Titik GPS Perangkat</button>
+              <p id="statusGPS" class="hint" style="margin-top:8px"></p>
+            </div>
+            <div class="kotak">
+              <h3>Validasi</h3>
+              <div id="hasilValidasi"></div>
+              <div class="field" style="margin-top:12px">
+                <label for="fCatatan">Catatan lapangan</label>
+                <textarea id="fCatatan" placeholder="Wajib diisi bila status Cek Validasi"></textarea>
+              </div>
+            </div>
+            <div class="kotak">
+              <h3>Tambahan</h3>
+              <div class="field">
+                <label for="fPenataanX">Penataan Batas mT (opsional)</label>
+                <input id="fPenataanX" type="text" inputmode="decimal" />
+              </div>
+              <div class="field">
+                <label for="fPenataanY">Penataan Batas mS (opsional)</label>
+                <input id="fPenataanY" type="text" inputmode="decimal" />
+              </div>
+              <div class="field">
+                <label for="fPelaksana">Nama pelaksana</label>
+                <input id="fPelaksana" type="text" />
+              </div>
+              <div class="field">
+                <label for="fTanggal">Tanggal pelaksanaan</label>
+                <input id="fTanggal" type="date" />
+              </div>
+              <div class="field">
+                <label for="fFoto">Foto PAL</label>
+                <input id="fFoto" type="file" accept="image/*" />
+              </div>
+              <img id="fotoPratinjau" class="foto-pratinjau" alt="" style="display:none" />
+              <button id="btnHapusFoto" class="btn secondary kecil" type="button" style="margin-top:8px; display:none">Hapus Foto</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Keluaran -->
+      <div class="panel" id="panelKeluaran" style="display:none">
+        <p class="panel-title">5. Keluaran untuk Rekap</p>
+        <div id="ringkasHasil"></div>
+        <div class="bar"><span id="barIsi"></span></div>
+        <div class="row" style="margin-top:16px">
+          <button id="btnEkspor" class="btn" type="button" disabled>Download XLSX Hasil Proses</button>
+          <button id="btnSimpan" class="btn secondary" type="button">Simpan Draft Sekarang</button>
+        </div>
+        <p id="statusKeluaran" class="status" style="margin-top:12px"></p>
+        <p class="hint">
+          Berkas keluaran memakai susunan kolom yang sama persis dengan export KoboToolbox, sehingga bisa langsung
+          diunggah di tab Rekap Berita Acara tanpa penyesuaian apa pun.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ===================================================================
+       SUDESKA - Proses Hasil Ukur
+       Menggantikan peran KoboToolbox pada alur setup -> lapangan -> rekap.
+       Seluruh rumus di sini menyalin rantai kalkulasi XLSForm yang dibuat
+       tab Setup Project, supaya hasilnya identik dengan export Kobo.
+       =================================================================== */
+
+    const NASKAH_FIELDS = [
+      'sudeska_project', 'naskah_judul', 'naskah_nama_pemegang', 'naskah_jenis_ps',
+      'naskah_luas_ha', 'naskah_panjang_m', 'naskah_fungsi_kawasan',
+      'naskah_bagian_hutan', 'naskah_kph', 'naskah_frasa_desa_kecamatan',
+      'naskah_desa', 'naskah_kecamatan', 'naskah_kabupaten', 'naskah_provinsi',
+      'naskah_inisial_pal', 'naskah_nama_pejabat', 'naskah_jabatan_pejabat',
+      'naskah_nip_pejabat', 'naskah_zona_utm', 'naskah_skala_peta',
+      'naskah_toleransi_m'
+    ];
+
+    /* Ejaan kunci metadata yang mungkin dipakai pada sheet key-value. */
+    const NASKAH_ALIAS = {
+      'sudeska project': 'sudeska_project', 'nama project': 'sudeska_project',
+      'naskah judul': 'naskah_judul', 'judul': 'naskah_judul', 'judul ba': 'naskah_judul',
+      'naskah nama pemegang': 'naskah_nama_pemegang', 'nama pemegang': 'naskah_nama_pemegang',
+      'pemegang persetujuan': 'naskah_nama_pemegang',
+      'naskah jenis ps': 'naskah_jenis_ps', 'jenis ps': 'naskah_jenis_ps',
+      'naskah luas ha': 'naskah_luas_ha', 'luas insker ha': 'naskah_luas_ha', 'luas insker': 'naskah_luas_ha',
+      'naskah panjang m': 'naskah_panjang_m', 'panjang batas insker m': 'naskah_panjang_m', 'panjang insker': 'naskah_panjang_m',
+      'naskah fungsi kawasan': 'naskah_fungsi_kawasan', 'fungsi kawasan': 'naskah_fungsi_kawasan',
+      'naskah bagian hutan': 'naskah_bagian_hutan', 'bagian hutan': 'naskah_bagian_hutan',
+      'naskah kph': 'naskah_kph', 'kph': 'naskah_kph', 'kph wilayah kerja': 'naskah_kph',
+      'naskah frasa desa kecamatan': 'naskah_frasa_desa_kecamatan',
+      'frasa desa kecamatan': 'naskah_frasa_desa_kecamatan', 'desa kecamatan': 'naskah_frasa_desa_kecamatan',
+      'naskah desa': 'naskah_desa', 'desa': 'naskah_desa',
+      'naskah kecamatan': 'naskah_kecamatan', 'kecamatan': 'naskah_kecamatan',
+      'naskah kabupaten': 'naskah_kabupaten', 'kabupaten': 'naskah_kabupaten',
+      'naskah provinsi': 'naskah_provinsi', 'provinsi': 'naskah_provinsi',
+      'naskah inisial pal': 'naskah_inisial_pal', 'inisial pal': 'naskah_inisial_pal',
+      'inisial pal dari csv': 'naskah_inisial_pal',
+      'naskah nama pejabat': 'naskah_nama_pejabat', 'nama pejabat': 'naskah_nama_pejabat',
+      'kepala balai': 'naskah_nama_pejabat',
+      'naskah jabatan pejabat': 'naskah_jabatan_pejabat', 'jabatan pejabat': 'naskah_jabatan_pejabat',
+      'jabatan': 'naskah_jabatan_pejabat',
+      'naskah nip pejabat': 'naskah_nip_pejabat', 'nip': 'naskah_nip_pejabat', 'nip kepala balai': 'naskah_nip_pejabat',
+      'naskah zona utm': 'naskah_zona_utm', 'zona utm': 'naskah_zona_utm', 'utm zone': 'naskah_zona_utm',
+      'naskah skala peta': 'naskah_skala_peta', 'skala peta': 'naskah_skala_peta',
+      'naskah toleransi m': 'naskah_toleransi_m', 'toleransi m': 'naskah_toleransi_m', 'toleransi': 'naskah_toleransi_m'
+    };
+
+    const DRAFT_SETUP_KEY = 'sudeska_draft';
+    const PREFIX_PROSES   = 'sudeska_proses_';
+
+    let rencana = null;            // { meta, titik[], tolM, slug }
+    let hasil   = {};              // { no_urut: { metode, x, y, ... } }
+    let indeksFokus = 0;
+    let fotoURLSementara = null;
+    let rencanaKurang = [];        // list field yang belum terbaca atau kosong
+
+    const el = (id) => document.getElementById(id);
+
+    /* === Bantu umum === */
+
+    function normalizeKey(value) {
+      return String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    function angka(v) {
+      if (v === null || v === undefined) return NaN;
+      const s = String(v).trim().replace(/\s/g, '').replace(',', '.');
+      if (s === '') return NaN;
+      return Number(s);
+    }
+
+    function adaAngka(v) { return isFinite(angka(v)); }
+
+    /* Tanggal dari berkas impor bisa datang sebagai teks, objek Date, atau
+       angka seri Excel. Semuanya diseragamkan ke bentuk YYYY-MM-DD supaya
+       cocok dengan input bertipe date. */
+    function tanggalISO(v) {
+      if (v === null || v === undefined || String(v).trim() === '') return '';
+      if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0, 10);
+
+      const teks = String(v).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(teks)) return teks.slice(0, 10);
+
+      const seri = Number(teks);
+      if (isFinite(seri) && seri > 0) {
+        // hari ke-0 penanggalan Excel adalah 30 Desember 1899
+        const ms = Date.UTC(1899, 11, 30) + Math.round(seri * 86400000);
+        const d = new Date(ms);
+        return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+      }
+
+      const d = new Date(teks);
+      return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+    }
+
+    function fmt(v, desimal) {
+      const n = angka(v);
+      return isFinite(n) ? n.toFixed(desimal === undefined ? 3 : desimal) : '';
+    }
+
+    function slugify(s) {
+      return String(s || 'project').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'project';
+    }
+
+    function aman(v) { return String(v ?? '').replace(/</g, '&lt;'); }
+
+    function setStatus(id, teks, jenis) {
+      const node = el(id);
+      node.className = 'status' + (jenis ? ' ' + jenis : '');
+      node.textContent = teks;
+    }
+
+    /* === Baca metadata naskah dari sheet key-value === */
+
+    function collectKeyValueMetadata(workbook, skipSheetName) {
+      const nilai = {};
+      const dasarHukum = [];
+      let sheetDasarHukum = null;
+
+      workbook.SheetNames.forEach((name) => {
+        if (name === skipSheetName) return;
+        const aoa = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: '' });
+        if (!aoa.length) return;
+
+        // XLSForm: kunci ada di kolom "name", isinya di kolom "default"
+        const header = (aoa[0] || []).map(normalizeKey);
+        const kolomKunci = header.indexOf('name');
+        const kolomNilai = header.indexOf('default');
+        const pasangan = (kolomKunci !== -1 && kolomNilai !== -1)
+          ? aoa.slice(1).map((r) => [r[kolomKunci], r[kolomNilai]])
+          : aoa.map((r) => [r[0], r[1]]);
+
+        pasangan.forEach((pair) => {
+          const kunci = normalizeKey(pair[0]);
+          const isi = String(pair[1] ?? '').trim();
+          if (!kunci || isi === '') return;
+
+          const dh = kunci.match(/^(?:naskah )?dasar hukum (\d+)$/);
+          if (dh) {
+            // dasar hukum diambil dari satu sheet saja supaya urutannya utuh
+            if (sheetDasarHukum === null) sheetDasarHukum = name;
+            if (sheetDasarHukum === name) dasarHukum.push({ urut: Number(dh[1]), isi: isi });
+            return;
+          }
+
+          const field = NASKAH_ALIAS[kunci];
+          if (field && nilai[field] === undefined) nilai[field] = isi;
+        });
+      });
+
+      dasarHukum.sort((a, b) => a.urut - b.urut);
+      const sudah = {};
+      nilai.naskah_dasar_hukum = dasarHukum.map((d) => d.isi).filter((v) => (sudah[v] ? false : (sudah[v] = true)));
+      return nilai;
+    }
+
+    /* === Baca titik rencana === */
+
+    function ambilKolom(row, kandidat) {
+      for (const k of Object.keys(row)) {
+        if (kandidat.includes(normalizeKey(k))) return row[k];
+      }
+      return '';
+    }
+
+    function cariSheetTitik(workbook) {
+      let terbaik = null;
+      workbook.SheetNames.forEach((name) => {
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[name], { defval: '' });
+        if (!rows.length) return;
+        const kunci = Object.keys(rows[0]).map(normalizeKey);
+        let skor = 0;
+        if (kunci.includes('x insker')) skor += 2;
+        if (kunci.includes('y insker')) skor += 2;
+        if (kunci.includes('pal')) skor += 1;
+        if (kunci.includes('no urut')) skor += 1;
+        if (skor > 0 && (!terbaik || skor > terbaik.skor)) terbaik = { name: name, rows: rows, skor: skor };
+      });
+      return terbaik;
+    }
+
+    function bacaTitik(rows) {
+      return rows.map((r, i) => ({
+        no_urut:  String(ambilKolom(r, ['no urut', 'urut', 'no']) || (i + 1)).trim(),
+        pal:      String(ambilKolom(r, ['pal', 'nama pal', 'pal master']) || '').trim(),
+        x_insker: ambilKolom(r, ['x insker', 'x']),
+        y_insker: ambilKolom(r, ['y insker', 'y']),
+        keterangan_insker: String(ambilKolom(r, ['keterangan insker', 'keterangan', 'ket']) || '').trim(),
+        poligon:  String(ambilKolom(r, ['poligon', 'polygon']) || '').trim()
+      })).filter((t) => t.pal !== '' || adaAngka(t.x_insker));
+    }
+
+    /* === Toleransi & zona === */
+
+    function skalaDariMeta(meta) {
+      const s = String(meta.naskah_skala_peta || '');
+      const bagian = s.includes(':') ? s.split(':').pop() : s;
+      const digit = bagian.replace(/[^0-9]/g, '');
+      return digit ? Number(digit) : NaN;
+    }
+
+    function toleransiDariMeta(meta) {
+      const langsung = angka(meta.naskah_toleransi_m);
+      if (isFinite(langsung) && langsung > 0) return langsung;
+      const skala = skalaDariMeta(meta);          // toleransi = 0,3 mm pada peta
+      return isFinite(skala) ? 0.3 * skala / 1000 : 0;
+    }
+
+    function zonaDariMeta(meta) {
+      const z = String(meta.naskah_zona_utm || '').replace(/[^0-9]/g, '');
+      return z ? Number(z) : NaN;
+    }
+
+    /* === Konversi lat/lon -> UTM (WGS84), rumus sama dengan XLSForm === */
+
+    function latLonKeUTM(lat, lon, zona) {
+      const e2  = 0.0066943799901413165;
+      const ep2 = e2 / (1 - e2);
+      const a   = 6378137;
+      const k0  = 0.9996;
+
+      const latRad = lat * Math.PI / 180;
+      const lonRad = lon * Math.PI / 180;
+      const lon0   = ((zona * 6) - 183) * Math.PI / 180;
+
+      const N = a / Math.sqrt(1 - e2 * Math.sin(latRad) * Math.sin(latRad));
+      const T = Math.tan(latRad) * Math.tan(latRad);
+      const C = ep2 * Math.cos(latRad) * Math.cos(latRad);
+      const A = Math.cos(latRad) * (lonRad - lon0);
+      const M = a * (
+        (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * latRad
+        - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * latRad)
+        + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * latRad)
+        - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * latRad)
+      );
+
+      const x = k0 * N * (A + (1 - T + C) * Math.pow(A, 3) / 6
+              + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * Math.pow(A, 5) / 120) + 500000;
+      let y = k0 * (M + N * Math.tan(latRad) * (A * A / 2
+              + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24
+              + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * Math.pow(A, 6) / 720));
+      if (lat < 0) y += 10000000;                 // belahan bumi selatan
+      return { x: x, y: y };
+    }
+
+    /* === Perhitungan per titik, menyalin rantai kalkulasi XLSForm === */
+
+    function hitung(titik) {
+      const h = hasil[titik.no_urut] || {};
+      const out = {
+        metode: h.metode || 'manual_utm',
+        xFinal: NaN, yFinal: NaN, jarak: NaN,
+        selisihX: NaN, selisihY: NaN,
+        status: '', keterangan: '', statusFinal: '', terisi: false
+      };
+
+      if (out.metode === 'gps_otomatis' && adaAngka(h.lat) && adaAngka(h.lon)) {
+        const zona = zonaDariMeta(rencana.meta);
+        if (isFinite(zona)) {
+          const utm = latLonKeUTM(angka(h.lat), angka(h.lon), zona);
+          out.xFinal = utm.x;
+          out.yFinal = utm.y;
+        }
+      } else {
+        out.xFinal = angka(h.x);
+        out.yFinal = angka(h.y);
+      }
+
+      if (!isFinite(out.xFinal) || !isFinite(out.yFinal)) return out;
+      if (!adaAngka(titik.x_insker) || !adaAngka(titik.y_insker)) return out;
+      out.terisi = true;
+
+      out.selisihX = out.xFinal - angka(titik.x_insker);
+      out.selisihY = out.yFinal - angka(titik.y_insker);
+      out.jarak = Math.sqrt(out.selisihX * out.selisihX + out.selisihY * out.selisihY);
+      out.status = out.jarak <= rencana.tolM ? 'Valid' : 'Cek Validasi';
+
+      const catatan = String(h.catatan || '').trim();
+      out.keterangan = out.status === 'Valid' ? 'Sesuai' : (catatan || 'Cek Validasi');
+      out.statusFinal = out.status === 'Valid'
+        ? 'Valid'
+        : (catatan ? 'Menyesuaikan existing: ' + catatan : 'Cek Validasi');
+      return out;
+    }
+
+    /* === Muat rencana === */
+
+    function pasangRencana(meta, titik, sumber) {
+      if (!titik.length) {
+        setStatus('statusRencana', 'Titik rencana tidak ditemukan pada berkas ini.', 'warn');
+        return;
+      }
+
+      rencana = {
+        meta: meta,
+        titik: titik,
+        tolM: toleransiDariMeta(meta),
+        slug: slugify(meta.sudeska_project || meta.naskah_nama_pemegang)
+      };
+
+      muatDraftProses();
+      indeksFokus = 0;
+
+      el('ringkasRencana').style.display = '';
+      el('panelForm').style.display = '';
+      el('panelMonitor').style.display = '';
+      el('panelEntri').style.display = '';
+      el('panelKeluaran').style.display = '';
+
+      rencanaKurang = [];
+      if (!meta.naskah_judul) rencanaKurang.push('judul naskah');
+      if (!isFinite(zonaDariMeta(meta))) rencanaKurang.push('zona UTM');
+      if (!rencana.tolM) rencanaKurang.push('toleransi');
+
+      setStatus('statusRencana',
+        titik.length + ' titik rencana terbaca dari ' + sumber + '.' +
+        (rencanaKurang.length ? ' Perhatian: ' + rencanaKurang.join(', ') + ' belum terbaca.' : ''),
+        rencanaKurang.length ? 'warn' : 'ok');
+
+      el('btnBuatForm').disabled = rencanaKurang.length > 0;
+      el('btnDaftarCepat').disabled = rencanaKurang.length > 0;
+
+      renderRingkasRencana();
+      renderTabel();
+      renderFokus();
+      renderKeluaran();
+
+      // Project mungkin sudah didaftarkan pada sesi sebelumnya
+      segarkanMonitor();
+    }
+
+    function muatRencanaDariBerkas() {
+      const file = el('fileRencana').files && el('fileRencana').files[0];
+      if (!file) { setStatus('statusRencana', 'Pilih dulu berkas workbook hasil Setup Project.', 'warn'); return; }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const sheetTitik = cariSheetTitik(wb);
+          if (!sheetTitik) {
+            setStatus('statusRencana', 'Sheet berisi titik rencana (data_pal) tidak ditemukan pada berkas ini.', 'warn');
+            return;
+          }
+          const meta = collectKeyValueMetadata(wb, sheetTitik.name);
+          pasangRencana(meta, bacaTitik(sheetTitik.rows), 'sheet ' + sheetTitik.name);
+        } catch (err) {
+          console.error(err);
+          setStatus('statusRencana', 'Gagal membaca berkas. Pastikan berkas XLSX hasil Setup Project.', 'warn');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function muatRencanaDariDraft() {
+      let draft = null;
+      try { draft = JSON.parse(localStorage.getItem(DRAFT_SETUP_KEY) || 'null'); } catch (e) { draft = null; }
+      if (!draft) {
+        setStatus('statusRencana', 'Draft Setup tidak ditemukan di peramban ini. Gunakan unggah workbook.', 'warn');
+        return;
+      }
+      if (!Array.isArray(draft.pal) || !draft.pal.length) {
+        setStatus('statusRencana', 'Draft Setup ada, tapi belum memuat titik PAL.', 'warn');
+        return;
+      }
+
+      const j = draft.judul || {};
+      const skala = draft.skala ? Number(draft.skala) : NaN;
+      const meta = {
+        sudeska_project: draft.nama_project || '',
+        naskah_judul: j.judul || '',
+        naskah_nama_pemegang: [draft.bentuk_pemegang, draft.nama_kth].filter(Boolean).join(' '),
+        naskah_jenis_ps: j.jenis_ps || '',
+        naskah_luas_ha: j.luas_ha || '',
+        naskah_panjang_m: j.panjang_m || '',
+        naskah_fungsi_kawasan: j.fungsi_kawasan || '',
+        naskah_bagian_hutan: j.bagian_hutan || '',
+        naskah_kph: j.kph || '',
+        naskah_frasa_desa_kecamatan: '',
+        naskah_desa: j.desa || '',
+        naskah_kecamatan: j.kecamatan || '',
+        naskah_kabupaten: j.kabupaten || '',
+        naskah_provinsi: j.provinsi || '',
+        naskah_inisial_pal: '',
+        naskah_nama_pejabat: draft.ik_nama_pejabat || '',
+        naskah_jabatan_pejabat: draft.ik_jabatan_pejabat || '',
+        naskah_nip_pejabat: draft.ik_nip_pejabat || '',
+        naskah_zona_utm: draft.utm_zone ? draft.utm_zone + ' S' : '',
+        naskah_skala_peta: isFinite(skala) ? '1 : ' + skala.toLocaleString('id-ID') : '',
+        naskah_toleransi_m: isFinite(skala) ? String(0.3 * skala / 1000) : '',
+        naskah_dasar_hukum: (draft.dasar_hukum || []).filter((d) => String(d).trim() !== '')
+      };
+
+      const titik = draft.pal.map((p, i) => ({
+        no_urut: String(p.no_urut || (i + 1)).trim(),
+        pal: String(p.pal || '').trim(),
+        x_insker: p.x_insker,
+        y_insker: p.y_insker,
+        keterangan_insker: String(p.keterangan_insker || '').trim(),
+        poligon: String(p.poligon || '').trim()
+      }));
+
+      pasangRencana(meta, titik, 'draft Setup (' + (draft.saved_at || 'tanpa waktu') + ')');
+    }
+
+    /* === Ringkasan rencana === */
+
+    function renderRingkasRencana() {
+      const m = rencana.meta;
+      const isi = [
+        ['Project', m.sudeska_project || '-'],
+        ['Pemegang', m.naskah_nama_pemegang || '-'],
+        ['Zona UTM', m.naskah_zona_utm || '-'],
+        ['Skala', m.naskah_skala_peta || '-'],
+        ['Toleransi', rencana.tolM ? rencana.tolM.toFixed(2) + ' m' : '-'],
+        ['Jumlah titik', String(rencana.titik.length)]
+      ];
+      el('ringkasRencana').innerHTML = isi
+        .map((p) => '<div><dt>' + p[0] + '</dt><dd>' + aman(p[1]) + '</dd></div>').join('');
+    }
+
+    /* === Tampilan tabel === */
+
+    const KOLOM_TABEL = ['No', 'PAL', 'Rencana mT', 'Rencana mS', 'X Pelaksanaan', 'Y Pelaksanaan',
+                         'Penataan mT', 'Penataan mS', 'Jarak (m)', 'Status', 'Catatan'];
+
+    function tagStatus(c) {
+      if (!c.terisi) return '<span class="tag kosong">Belum diisi</span>';
+      return c.status === 'Valid'
+        ? '<span class="tag valid">Valid</span>'
+        : '<span class="tag cek">Cek Validasi</span>';
+    }
+
+    function renderTabel() {
+      const thead = el('tabelEntri').querySelector('thead');
+      const tbody = el('tabelEntri').querySelector('tbody');
+      thead.innerHTML = '<tr>' + KOLOM_TABEL.map((k) => '<th>' + k + '</th>').join('') + '</tr>';
+
+      tbody.innerHTML = rencana.titik.map((t) => {
+        const h = hasil[t.no_urut] || {};
+        const c = hitung(t);
+        const kunci = String(t.no_urut).replace(/"/g, '&quot;');
+        const inp = (nama, nilai, kelas) =>
+          '<input class="sel' + (kelas ? ' ' + kelas : '') + '" data-no="' + kunci + '" data-isi="' + nama +
+          '" value="' + String(nilai ?? '').replace(/"/g, '&quot;') + '" />';
+
+        return '<tr class="' + (c.terisi ? 'terisi' : '') + '">' +
+          '<td>' + aman(t.no_urut) + '</td>' +
+          '<td>' + aman(t.pal) + '</td>' +
+          '<td>' + fmt(t.x_insker) + '</td>' +
+          '<td>' + fmt(t.y_insker) + '</td>' +
+          '<td>' + inp('x', h.x) + '</td>' +
+          '<td>' + inp('y', h.y) + '</td>' +
+          '<td>' + inp('penataanX', h.penataanX) + '</td>' +
+          '<td>' + inp('penataanY', h.penataanY) + '</td>' +
+          '<td>' + (c.terisi ? c.jarak.toFixed(3) : '') + '</td>' +
+          '<td>' + tagStatus(c) + '</td>' +
+          '<td>' + inp('catatan', h.catatan, 'catatan') + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    function simpanSel(no, isi, nilai) {
+      if (!hasil[no]) hasil[no] = { metode: 'manual_utm' };
+      hasil[no][isi] = nilai;
+      if ((isi === 'x' || isi === 'y') && String(nilai).trim() !== '') hasil[no].metode = 'manual_utm';
+      simpanDraftProses();
+    }
+
+    el('tabelEntri').addEventListener('input', (ev) => {
+      const t = ev.target;
+      if (!t.classList || !t.classList.contains('sel')) return;
+      simpanSel(t.dataset.no, t.dataset.isi, t.value);
+
+      // perbarui baris terkait saja, supaya kursor tidak lompat
+      const titik = rencana.titik.find((x) => String(x.no_urut) === t.dataset.no);
+      const c = hitung(titik);
+      const tr = t.closest('tr');
+      tr.classList.toggle('terisi', c.terisi);
+      tr.children[8].textContent = c.terisi ? c.jarak.toFixed(3) : '';
+      tr.children[9].innerHTML = tagStatus(c);
+      renderKeluaran();
+    });
+
+    /* === Tampilan fokus === */
+
+    function titikFokus() { return rencana.titik[indeksFokus]; }
+
+    function renderFokus() {
+      if (!rencana || !rencana.titik.length) return;
+      const t = titikFokus();
+      const h = hasil[t.no_urut] || {};
+      const c = hitung(t);
+
+      el('posisiFokus').textContent = 'Titik ' + (indeksFokus + 1) + ' dari ' + rencana.titik.length;
+      el('btnPrev').disabled = indeksFokus === 0;
+      el('btnNext').disabled = indeksFokus >= rencana.titik.length - 1;
+
+      el('lompatTitik').innerHTML = rencana.titik
+        .map((x, i) => '<option value="' + i + '"' + (i === indeksFokus ? ' selected' : '') + '>' +
+          aman(x.pal || ('No ' + x.no_urut)) + '</option>').join('');
+
+      el('infoRencana').innerHTML = [
+        ['Nomor urut', t.no_urut],
+        ['PAL', t.pal || '-'],
+        ['Rencana mT', fmt(t.x_insker)],
+        ['Rencana mS', fmt(t.y_insker)],
+        ['Poligon', t.poligon || '-'],
+        ['Keterangan', t.keterangan_insker || '-'],
+        ['Toleransi', rencana.tolM.toFixed(2) + ' m']
+      ].map((p) => '<div class="baris-nilai"><span>' + p[0] + '</span><span>' + aman(p[1]) + '</span></div>').join('');
+
+      el('fMetode').value = h.metode || 'manual_utm';
+      el('fX').value = h.x ?? '';
+      el('fY').value = h.y ?? '';
+      el('fPenataanX').value = h.penataanX ?? '';
+      el('fPenataanY').value = h.penataanY ?? '';
+      el('fCatatan').value = h.catatan ?? '';
+      el('fPelaksana').value = h.pelaksana ?? '';
+      el('fTanggal').value = h.tanggal ?? '';
+
+      const manual = (h.metode || 'manual_utm') === 'manual_utm';
+      el('fX').disabled = !manual;
+      el('fY').disabled = !manual;
+      el('btnGPS').disabled = manual;
+      el('statusGPS').textContent = (!manual && h.lat !== undefined)
+        ? 'GPS terekam: Lat ' + h.lat + ', Lon ' + h.lon + (h.akurasi ? ', akurasi ' + h.akurasi + ' m' : '')
+        : (manual ? 'Metode manual: ketik X/Y di atas.' : 'Belum ada titik GPS untuk titik ini.');
+
+      el('hasilValidasi').innerHTML = !c.terisi
+        ? '<p class="status">Belum ada hasil ukur untuk titik ini.</p>'
+        : [
+            ['X pelaksanaan', c.xFinal.toFixed(3)],
+            ['Y pelaksanaan', c.yFinal.toFixed(3)],
+            ['Selisih X', c.selisihX.toFixed(3) + ' m'],
+            ['Selisih Y', c.selisihY.toFixed(3) + ' m'],
+            ['Jarak', c.jarak.toFixed(3) + ' m'],
+            ['Status', c.status]
+          ].map((p) => '<div class="baris-nilai"><span>' + p[0] + '</span><span>' + p[1] + '</span></div>').join('');
+
+      tampilkanFoto(t.no_urut);
+    }
+
+    function ubahFokus(isi, nilai) {
+      const t = titikFokus();
+      simpanSel(t.no_urut, isi, nilai);
+      renderFokus();
+      renderTabel();
+      renderKeluaran();
+    }
+
+    el('fMetode').addEventListener('change', (e) => ubahFokus('metode', e.target.value));
+    ['fX:x', 'fY:y', 'fPenataanX:penataanX', 'fPenataanY:penataanY',
+     'fCatatan:catatan', 'fPelaksana:pelaksana', 'fTanggal:tanggal'].forEach((pasang) => {
+      const bagian = pasang.split(':');
+      el(bagian[0]).addEventListener('change', (e) => ubahFokus(bagian[1], e.target.value));
+    });
+
+    el('btnPrev').addEventListener('click', () => { if (indeksFokus > 0) { indeksFokus--; renderFokus(); } });
+    el('btnNext').addEventListener('click', () => { if (indeksFokus < rencana.titik.length - 1) { indeksFokus++; renderFokus(); } });
+    el('lompatTitik').addEventListener('change', (e) => { indeksFokus = Number(e.target.value); renderFokus(); });
+
+    /* === GPS perangkat === */
+
+    el('btnGPS').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        el('statusGPS').textContent = 'Peramban ini tidak menyediakan layanan lokasi.';
+        return;
+      }
+      const zona = zonaDariMeta(rencana.meta);
+      if (!isFinite(zona)) {
+        el('statusGPS').textContent = 'Zona UTM belum terbaca dari metadata, konversi GPS tidak bisa dihitung.';
+        return;
+      }
+      el('statusGPS').textContent = 'Mengambil titik GPS...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const t = titikFokus();
+          if (!hasil[t.no_urut]) hasil[t.no_urut] = {};
+          hasil[t.no_urut].metode = 'gps_otomatis';
+          hasil[t.no_urut].lat = pos.coords.latitude;
+          hasil[t.no_urut].lon = pos.coords.longitude;
+          hasil[t.no_urut].akurasi = pos.coords.accuracy ? pos.coords.accuracy.toFixed(1) : '';
+          simpanDraftProses();
+          renderFokus(); renderTabel(); renderKeluaran();
+        },
+        (err) => { el('statusGPS').textContent = 'Gagal mengambil GPS: ' + err.message; },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+
+    /* === Foto: disimpan di IndexedDB agar tidak membebani localStorage === */
+
+    let dbFoto = null;
+
+    function bukaDB() {
+      return new Promise((resolve, reject) => {
+        if (dbFoto) return resolve(dbFoto);
+        const req = indexedDB.open('sudeska_foto', 1);
+        req.onupgradeneeded = () => { req.result.createObjectStore('foto'); };
+        req.onsuccess = () => { dbFoto = req.result; resolve(dbFoto); };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function simpanFoto(kunci, blob) {
+      const db = await bukaDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('foto', 'readwrite');
+        tx.objectStore('foto').put(blob, kunci);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function ambilFoto(kunci) {
+      const db = await bukaDB();
+      return new Promise((resolve) => {
+        const req = db.transaction('foto', 'readonly').objectStore('foto').get(kunci);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function hapusFotoDB(kunci) {
+      const db = await bukaDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction('foto', 'readwrite');
+        tx.objectStore('foto').delete(kunci);
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    }
+
+    function kunciFoto(no) { return rencana.slug + '::' + no; }
+
+    async function tampilkanFoto(no) {
+      const img = el('fotoPratinjau');
+      const tombol = el('btnHapusFoto');
+      if (fotoURLSementara) { URL.revokeObjectURL(fotoURLSementara); fotoURLSementara = null; }
+      let blob = null;
+      try { blob = await ambilFoto(kunciFoto(no)); } catch (e) { blob = null; }
+      if (blob) {
+        fotoURLSementara = URL.createObjectURL(blob);
+        img.src = fotoURLSementara;
+        img.style.display = '';
+        tombol.style.display = '';
+      } else {
+        img.removeAttribute('src');
+        img.style.display = 'none';
+        tombol.style.display = 'none';
+      }
+    }
+
+    el('fFoto').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const t = titikFokus();
+      try {
+        await simpanFoto(kunciFoto(t.no_urut), file);
+        if (!hasil[t.no_urut]) hasil[t.no_urut] = { metode: 'manual_utm' };
+        hasil[t.no_urut].foto = file.name;
+        simpanDraftProses();
+      } catch (err) {
+        console.error(err);
+      }
+      e.target.value = '';
+      tampilkanFoto(t.no_urut);
+    });
+
+    el('btnHapusFoto').addEventListener('click', async () => {
+      const t = titikFokus();
+      await hapusFotoDB(kunciFoto(t.no_urut));
+      if (hasil[t.no_urut]) delete hasil[t.no_urut].foto;
+      simpanDraftProses();
+      tampilkanFoto(t.no_urut);
+    });
+
+    /* === Impor hasil alat GPS === */
+
+    function barisDariBerkas(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const nama = wb.SheetNames[0];
+            resolve(XLSX.utils.sheet_to_json(wb.Sheets[nama], { defval: '' }));
+          } catch (err) { reject(err); }
+        };
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function imporHasil() {
+      const file = el('fileImpor').files && el('fileImpor').files[0];
+      if (!file) { setStatus('statusImpor', 'Pilih dulu berkas hasil alat GPS.', 'warn'); return; }
+
+      try {
+        const rows = await barisDariBerkas(file);
+        if (!rows.length) { setStatus('statusImpor', 'Berkas impor kosong.', 'warn'); return; }
+
+        // indeks titik rencana menurut nomor urut dan nama PAL
+        const perUrut = {}, perPal = {};
+        rencana.titik.forEach((t) => {
+          perUrut[String(t.no_urut).trim()] = t;
+          perPal[normalizeKey(t.pal)] = t;
+        });
+
+        let cocok = 0;
+        const gagal = [];
+
+        rows.forEach((r) => {
+          const urut = String(ambilKolom(r, ['no urut', 'urut', 'no']) || '').trim();
+          const pal  = normalizeKey(ambilKolom(r, ['pal', 'nama pal', 'titik', 'nama titik', 'pal master']));
+          const x = ambilKolom(r, ['x pelaksanaan', 'x', 'easting', 'x utm']);
+          const y = ambilKolom(r, ['y pelaksanaan', 'y', 'northing', 'y utm']);
+          const lat = ambilKolom(r, ['lat', 'latitude', 'lintang']);
+          const lon = ambilKolom(r, ['lon', 'longitude', 'bujur', 'lng']);
+          const catatan = ambilKolom(r, ['catatan', 'catatan lapangan', 'keterangan']);
+          const pelaksana = ambilKolom(r, ['nama pelaksana', 'pelaksana', 'petugas']);
+          const tanggal = ambilKolom(r, ['tgl pelaksanaan', 'tanggal pelaksanaan', 'tanggal']);
+
+          const t = perPal[pal] || perUrut[urut];
+          if (!t) { gagal.push(pal || urut || '(tanpa penanda)'); return; }
+
+          if (!hasil[t.no_urut]) hasil[t.no_urut] = {};
+          if (adaAngka(x) && adaAngka(y)) {
+            hasil[t.no_urut].metode = 'manual_utm';
+            hasil[t.no_urut].x = String(angka(x));
+            hasil[t.no_urut].y = String(angka(y));
+            cocok++;
+          } else if (adaAngka(lat) && adaAngka(lon)) {
+            hasil[t.no_urut].metode = 'gps_otomatis';
+            hasil[t.no_urut].lat = angka(lat);
+            hasil[t.no_urut].lon = angka(lon);
+            cocok++;
+          } else {
+            gagal.push(t.pal || t.no_urut);
+            return;
+          }
+          if (String(catatan).trim()) hasil[t.no_urut].catatan = String(catatan).trim();
+          if (String(pelaksana).trim()) hasil[t.no_urut].pelaksana = String(pelaksana).trim();
+          const tglRapi = tanggalISO(tanggal);
+          if (tglRapi) hasil[t.no_urut].tanggal = tglRapi;
+        });
+
+        simpanDraftProses();
+        renderTabel(); renderFokus(); renderKeluaran();
+
+        setStatus('statusImpor',
+          cocok + ' titik terisi dari berkas impor.' +
+          (gagal.length ? ' Tidak cocok atau tanpa koordinat: ' + gagal.slice(0, 8).join(', ') +
+            (gagal.length > 8 ? ' dan ' + (gagal.length - 8) + ' lainnya.' : '') : ''),
+          cocok ? (gagal.length ? 'warn' : 'ok') : 'warn');
+      } catch (err) {
+        console.error(err);
+        setStatus('statusImpor', 'Gagal membaca berkas impor. Format yang didukung: CSV dan XLSX.', 'warn');
+      }
+    }
+
+    /* === Draft hasil proses === */
+
+    function kunciDraftProses() { return PREFIX_PROSES + rencana.slug; }
+
+    function simpanDraftProses() {
+      if (!rencana) return;
+      try {
+        localStorage.setItem(kunciDraftProses(), JSON.stringify({
+          hasil: hasil, disimpan: new Date().toLocaleString('id-ID')
+        }));
+      } catch (e) { /* kuota penuh - abaikan, data tetap ada di memori */ }
+    }
+
+    function muatDraftProses() {
+      hasil = {};
+      try {
+        const d = JSON.parse(localStorage.getItem(kunciDraftProses()) || 'null');
+        if (d && d.hasil) hasil = d.hasil;
+      } catch (e) { hasil = {}; }
+    }
+
+    /* === Ringkasan keluaran === */
+
+    function hitungSemua() {
+      return rencana.titik.map((t) => ({ titik: t, c: hitung(t) }));
+    }
+
+    function renderKeluaran() {
+      const semua = hitungSemua();
+      const terisi = semua.filter((s) => s.c.terisi);
+      const valid = terisi.filter((s) => s.c.status === 'Valid').length;
+      const cek = terisi.length - valid;
+      const perluCatatan = terisi.filter((s) => s.c.status === 'Cek Validasi' &&
+        !String((hasil[s.titik.no_urut] || {}).catatan || '').trim()).length;
+
+      el('ringkasHasil').innerHTML = [
+        ['Titik terisi', terisi.length + ' dari ' + rencana.titik.length],
+        ['Valid', String(valid)],
+        ['Cek Validasi', String(cek)],
+        ['Cek Validasi tanpa catatan', String(perluCatatan)]
+      ].map((p) => '<div class="baris-nilai"><span>' + p[0] + '</span><span>' + p[1] + '</span></div>').join('');
+
+      const persen = rencana.titik.length ? (terisi.length / rencana.titik.length) * 100 : 0;
+      el('barIsi').style.width = persen.toFixed(1) + '%';
+
+      el('btnEkspor').disabled = terisi.length === 0;
+      if (terisi.length === 0) {
+        setStatus('statusKeluaran', 'Belum ada titik terisi.');
+      } else if (perluCatatan) {
+        setStatus('statusKeluaran',
+          perluCatatan + ' titik berstatus Cek Validasi belum diberi catatan. Berkas tetap bisa diunduh, tapi kolom Keterangan pada BA akan berisi "Cek Validasi" tanpa alasan.', 'warn');
+      } else {
+        setStatus('statusKeluaran', terisi.length + ' titik siap diekspor untuk tab Rekap.', 'ok');
+      }
+    }
+
+    /* === Ekspor XLSX dengan susunan kolom seperti export Kobo === */
+
+    function eksporXLSX() {
+      const meta = rencana.meta;
+      const dasarHukum = meta.naskah_dasar_hukum || [];
+
+      const kolom = ['skala_peta', 'nama_kth_prefill', 'utm_zone', 'prefix_pal']
+        .concat(NASKAH_FIELDS)
+        .concat(dasarHukum.map((_, i) => 'naskah_dasar_hukum_' + (i + 1)))
+        .concat([
+          'no_urut_pal', 'pal_master', 'x_insker', 'y_insker', 'ket_insker', 'poligon_insker',
+          'tol_m', 'tgl_pelaksanaan', 'metode_koordinat', 'nama_pelaksana',
+          'lat_gps', 'lon_gps', 'acc_gps',
+          'x_pelaksanaan_final', 'y_pelaksanaan_final',
+          'x_penataan_batas', 'y_penataan_batas',
+          'selisih_x', 'selisih_y', 'jarak_m', 'nilai_validasi_m',
+          'status_awal', 'catatan_lapangan', 'foto_pal',
+          'out_nomor_titik', 'out_instruksi_mt', 'out_instruksi_ms',
+          'out_penataan_mt', 'out_penataan_ms',
+          'out_supervisi_mt', 'out_supervisi_ms',
+          'out_validasi', 'out_jarak', 'out_keterangan_laporan', 'status_final'
+        ]);
+
+      const skala = skalaDariMeta(meta);
+      const zona = zonaDariMeta(meta);
+
+      const baris = hitungSemua().filter((s) => s.c.terisi).map((s) => {
+        const titik = s.titik, c = s.c;
+        const h = hasil[titik.no_urut] || {};
+        const nilai = {
+          skala_peta: isFinite(skala) ? skala : '',
+          nama_kth_prefill: meta.naskah_nama_pemegang || '',
+          utm_zone: isFinite(zona) ? zona : '',
+          prefix_pal: meta.naskah_inisial_pal || '',
+
+          no_urut_pal: titik.no_urut,
+          pal_master: titik.pal,
+          x_insker: angka(titik.x_insker),
+          y_insker: angka(titik.y_insker),
+          ket_insker: titik.keterangan_insker,
+          poligon_insker: titik.poligon,
+          tol_m: rencana.tolM,
+          tgl_pelaksanaan: h.tanggal || '',
+          metode_koordinat: c.metode,
+          nama_pelaksana: h.pelaksana || '',
+          lat_gps: h.lat ?? '',
+          lon_gps: h.lon ?? '',
+          acc_gps: h.akurasi ?? '',
+          x_pelaksanaan_final: c.xFinal,
+          y_pelaksanaan_final: c.yFinal,
+          x_penataan_batas: adaAngka(h.penataanX) ? angka(h.penataanX) : '',
+          y_penataan_batas: adaAngka(h.penataanY) ? angka(h.penataanY) : '',
+          selisih_x: c.selisihX,
+          selisih_y: c.selisihY,
+          jarak_m: c.jarak,
+          nilai_validasi_m: c.jarak,
+          status_awal: c.status,
+          catatan_lapangan: h.catatan || '',
+          foto_pal: h.foto || '',
+
+          out_nomor_titik: titik.pal,
+          out_instruksi_mt: angka(titik.x_insker),
+          out_instruksi_ms: angka(titik.y_insker),
+          out_penataan_mt: adaAngka(h.penataanX) ? angka(h.penataanX) : '',
+          out_penataan_ms: adaAngka(h.penataanY) ? angka(h.penataanY) : '',
+          out_supervisi_mt: c.xFinal,
+          out_supervisi_ms: c.yFinal,
+          out_validasi: c.status,
+          out_jarak: c.jarak,
+          out_keterangan_laporan: c.keterangan,
+          status_final: c.statusFinal
+        };
+
+        NASKAH_FIELDS.forEach((k) => { nilai[k] = meta[k] ?? ''; });
+        dasarHukum.forEach((dh, i) => { nilai['naskah_dasar_hukum_' + (i + 1)] = dh; });
+
+        return kolom.map((k) => nilai[k] ?? '');
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet([kolom].concat(baris));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Sudeska RT');
+
+      const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Sudeska_Proses_' + rencana.slug + '.xlsx';
+      a.click();
+      URL.revokeObjectURL(a.href);
+
+      setStatus('statusKeluaran', baris.length + ' baris terunduh. Unggah berkas ini di tab Rekap Berita Acara.', 'ok');
+    }
+
+    /* ===================================================================
+       Form petugas lapangan dan monitoring
+
+       Project didaftarkan ke server, lalu terbit tautan untuk surat tugas.
+       Data rencana ikut ke perangkat petugas sebagai pembanding peringatan
+       supaya tetap bekerja offline; server hanya mencatat masuknya entri.
+       =================================================================== */
+
+    function batasTitik() {
+      return { dari: angka(el('fDari').value), sampai: angka(el('fSampai').value) };
+    }
+
+    /* === Project Selection dari Dropdown === */
+
+    function updateProjectSelector() {
+      const selector = el('pilihProject');
+      const opts = ['<option value="">-- Pilih project dari Setup --</option>'];
+
+      // Coba query server dulu
+      fetch('/api', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ aksi: 'list_project' })
+      }).then(r => r.json()).then(j => {
+        if (j && j.ok && j.projects && j.projects.length > 0) {
+          opts.length = 1; // Clear tapi keep header
+          j.projects.forEach(p => {
+            opts.push('<option value="' + aman(p.slug) + '">' + aman(p.judul) + '</option>');
+          });
+          selector.innerHTML = opts.join('');
+          return;
+        }
+        // Fallback ke localStorage
+        loadFromLocalStorage();
+      }).catch(loadFromLocalStorage);
+
+      function loadFromLocalStorage() {
+        opts.length = 1; // Reset
+        const projects = ProjectManager.list();
+        projects.forEach(p => {
+          opts.push('<option value="' + aman(p.slug) + '">' + aman(p.judul) + '</option>');
+        });
+        selector.innerHTML = opts.join('');
+      }
+    }
+
+    function loadProjectFromSelector() {
+      const slug = el('pilihProject').value;
+      if (!slug) {
+        rencana = null;
+        setStatus('statusRencana', 'Belum ada project terpilih.', 'warn');
+        el('panelForm').style.display = 'none';
+        el('panelMonitor').style.display = 'none';
+        return;
+      }
+
+      const proj = ProjectManager.get(slug);
+      if (!proj) {
+        setStatus('statusRencana', 'Project tidak ditemukan', 'warn');
+        return;
+      }
+
+      rencana = {
+        nama: proj.judul,
+        slug: proj.slug,
+        zona: proj.zona,
+        tolM: proj.tolM,
+        titik: proj.titik,
+        meta: proj.meta
+      };
+
+      setStatus('statusRencana', proj.judul + ' – ' + proj.titik.length + ' titik', 'ok');
+      el('panelForm').style.display = 'block';
+      el('panelMonitor').style.display = 'block';
+
+      renderRingkasRencana();
+      segarkanMonitor();
+    }
+
+    function aman(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    async function daftarkanCepat() {
+      el('fRegu').value = '';
+      el('fDari').value = '';
+      el('fSampai').value = '';
+      await daftarkanProject();
+      el('panelForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function daftarkanProject() {
+      if (!rencana) {
+        setStatus('statusForm', 'Muat rencana lebih dulu dari workbook Setup Project.', 'warn');
+        return;
+      }
+      if (rencanaKurang.length) {
+        setStatus('statusForm', 'Data tidak lengkap: ' + rencanaKurang.join(', ') + '. Periksa kembali workbook Setup Project.', 'warn');
+        return;
+      }
+
+      const regu = el('fRegu').value.trim();
+      const batas = batasTitik();
+
+      const muatan = {
+        slug: rencana.slug,
+        tolM: rencana.tolM,
+        zona: zonaDariMeta(rencana.meta),
+        meta: rencana.meta,
+        titik: rencana.titik.map((t) => ({
+          no_urut: t.no_urut, pal: t.pal,
+          x: angka(t.x_insker), y: angka(t.y_insker),
+          ket: t.keterangan_insker, poligon: t.poligon
+        }))
+      };
+
+      setStatus('statusForm', 'Mendaftarkan project ke server...');
+      try {
+        const r = await fetch('/api', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...muatan, aksi: 'daftar_project' })
+        });
+        const j = await r.json();
+        if (!j || !j.ok) {
+          setStatus('statusForm', 'Server menolak: ' + ((j && j.pesan) || 'sebab tidak diketahui'), 'warn');
+          return;
+        }
+
+        const bagian = ['p=' + encodeURIComponent(j.slug)];
+        if (regu) bagian.push('regu=' + encodeURIComponent(regu));
+        if (isFinite(batas.dari)) bagian.push('dari=' + batas.dari);
+        if (isFinite(batas.sampai)) bagian.push('sampai=' + batas.sampai);
+
+        el('kotakTautan').style.display = '';
+        el('tautanForm').value = location.origin + '/form_petugas.html?' + bagian.join('&');
+        el('panelMonitor').style.display = '';
+
+        setStatus('statusForm',
+          'Project terdaftar dengan ' + j.jumlahTitik + ' titik. Tautan di bawah siap dicantumkan di surat tugas.',
+          'ok');
+        segarkanMonitor();
+      } catch (e) {
+        setStatus('statusForm',
+          'Tidak bisa menghubungi server. Pastikan SUDESKA dijalankan lewat JALANKAN SUDESKA.bat, bukan dibuka sebagai berkas.',
+          'warn');
+      }
+    }
+
+    /* === Monitoring kiriman petugas === */
+
+    const KOLOM_MONITOR = ['No', 'PAL', 'Regu', 'Pelaksana', 'Jarak (m)', 'Status', 'Catatan', 'Dikirim'];
+    let hasilServer = [];
+    let pewaktuSegar = null;
+
+    async function segarkanMonitor() {
+      if (!rencana) return;
+      try {
+        const r = await fetch('/api', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ aksi: 'ambil_hasil', p: rencana.slug }),
+          cache: 'no-store'
+        });
+        const j = await r.json();
+        if (!j || !j.ok) {
+          setStatus('statusMonitor', 'Project ini belum terdaftar di server. Tekan Daftarkan Project dulu.', 'warn');
+          return;
+        }
+        hasilServer = j.hasil || [];
+        renderMonitor(j.jumlahTitik);
+      } catch (e) {
+        setStatus('statusMonitor', 'Server tidak terjangkau saat menyegarkan.', 'warn');
+      }
+    }
+
+    function renderMonitor(jumlahTitik) {
+      const total = jumlahTitik || rencana.titik.length;
+      const valid = hasilServer.filter((h) => h.status === 'Valid').length;
+      const cek = hasilServer.length - valid;
+      const regu = {};
+      hasilServer.forEach((h) => { regu[h.regu || '-'] = (regu[h.regu || '-'] || 0) + 1; });
+
+      el('ringkasMonitor').innerHTML = [
+        ['Titik masuk', hasilServer.length + ' dari ' + total],
+        ['Valid', String(valid)],
+        ['Cek Validasi', String(cek)],
+        ['Regu mengirim', Object.keys(regu).length ? Object.keys(regu).map((k) => k + ' (' + regu[k] + ')').join(', ') : '-']
+      ].map((p) => '<div class="baris-nilai"><span>' + p[0] + '</span><span>' + aman(p[1]) + '</span></div>').join('');
+
+      el('barMonitor').style.width = (total ? hasilServer.length / total * 100 : 0).toFixed(1) + '%';
+
+      const thead = el('tabelMonitor').querySelector('thead');
+      const tbody = el('tabelMonitor').querySelector('tbody');
+      thead.innerHTML = '<tr>' + KOLOM_MONITOR.map((k) => '<th>' + k + '</th>').join('') + '</tr>';
+
+      if (!hasilServer.length) {
+        tbody.innerHTML = '<tr><td colspan="' + KOLOM_MONITOR.length + '">Belum ada kiriman dari petugas.</td></tr>';
+      } else {
+        const urut = hasilServer.slice().sort((a, b) => (angka(a.no_urut) || 0) - (angka(b.no_urut) || 0));
+        tbody.innerHTML = urut.map((h) => {
+          const tag = h.status === 'Valid'
+            ? '<span class="tag valid">Valid</span>'
+            : '<span class="tag cek">Cek Validasi</span>';
+          return '<tr>' +
+            '<td>' + aman(h.no_urut) + '</td>' +
+            '<td>' + aman(h.pal) + '</td>' +
+            '<td>' + aman(h.regu) + '</td>' +
+            '<td>' + aman(h.pelaksana) + '</td>' +
+            '<td>' + (isFinite(angka(h.jarak)) ? angka(h.jarak).toFixed(3) : '') + '</td>' +
+            '<td>' + tag + '</td>' +
+            '<td>' + aman(h.catatan) + '</td>' +
+            '<td>' + aman(h.dikirim) + '</td>' +
+            '</tr>';
+        }).join('');
+      }
+
+      const belum = total - hasilServer.length;
+      setStatus('statusMonitor',
+        belum > 0 ? belum + ' titik belum masuk dari lapangan.' : 'Seluruh titik sudah masuk.',
+        belum > 0 ? '' : 'ok');
+    }
+
+    /* Menyalin kiriman server ke tabel entri, supaya bisa langsung
+       diekspor ke tab Rekap bersama titik yang diisi manual di kantor. */
+    function tarikHasilServer() {
+      if (!hasilServer.length) {
+        setStatus('statusMonitor', 'Belum ada kiriman yang bisa ditarik.', 'warn');
+        return;
+      }
+      let jml = 0;
+      hasilServer.forEach((h) => {
+        const no = String(h.no_urut);
+        if (!rencana.titik.some((t) => String(t.no_urut) === no)) return;
+        if (!hasil[no]) hasil[no] = {};
+        hasil[no].metode = 'manual_utm';       // server sudah mengonversi GPS ke UTM
+        hasil[no].x = String(h.x);
+        hasil[no].y = String(h.y);
+        if (h.catatan) hasil[no].catatan = h.catatan;
+        if (h.pelaksana) hasil[no].pelaksana = h.pelaksana;
+        if (h.tanggal) hasil[no].tanggal = tanggalISO(h.tanggal);
+        jml++;
+      });
+      simpanDraftProses();
+      renderTabel(); renderFokus(); renderKeluaran();
+      setStatus('statusMonitor', jml + ' titik ditarik ke tabel entri dan siap diekspor.', 'ok');
+    }
+
+    try {
+      if (el('btnDaftarCepat')) el('btnDaftarCepat').addEventListener('click', daftarkanCepat);
+      if (el('btnBuatForm')) el('btnBuatForm').addEventListener('click', daftarkanProject);
+      if (el('btnSegarkan')) el('btnSegarkan').addEventListener('click', segarkanMonitor);
+      if (el('btnTarik')) el('btnTarik').addEventListener('click', tarikHasilServer);
+
+      if (el('fSegar')) {
+        el('fSegar').addEventListener('change', (e) => {
+          if (pewaktuSegar) { clearInterval(pewaktuSegar); pewaktuSegar = null; }
+          if (e.target.checked) pewaktuSegar = setInterval(segarkanMonitor, 15000);
+        });
+      }
+
+      if (el('btnSalinTautan')) {
+        el('btnSalinTautan').addEventListener('click', () => {
+          const kotak = el('tautanForm');
+          if (kotak) {
+            kotak.select();
+            navigator.clipboard.writeText(kotak.value).then(
+              () => setStatus('statusForm', 'Tautan disalin ke papan klip.', 'ok'),
+              () => setStatus('statusForm', 'Tautan tidak bisa disalin otomatis. Salin manual dari kotak di atas.', 'warn')
+            );
+          }
+        });
+      }
+
+      /* === Pemasangan tombol === */
+
+      // Project selector
+      if (el('pilihProject')) {
+        el('pilihProject').addEventListener('change', loadProjectFromSelector);
+        updateProjectSelector();
+
+        // Auto-update dropdown saat project baru di-generate di Menu 1
+        window.addEventListener('storage', (e) => {
+          if (e.key && e.key.startsWith('SUDESKA_PROJECTS')) {
+            updateProjectSelector();
+          }
+        });
+      }
+
+      if (el('btnMuatRencana')) el('btnMuatRencana').addEventListener('click', muatRencanaDariBerkas);
+      if (el('btnMuatDraft')) el('btnMuatDraft').addEventListener('click', muatRencanaDariDraft);
+      if (el('btnImpor')) el('btnImpor').addEventListener('click', imporHasil);
+      if (el('btnEkspor')) el('btnEkspor').addEventListener('click', eksporXLSX);
+      if (el('btnSimpan')) {
+        el('btnSimpan').addEventListener('click', () => {
+          simpanDraftProses();
+          setStatus('statusKeluaran', 'Draft hasil proses tersimpan di peramban ini.', 'ok');
+        });
+      }
+
+      if (el('btnKosongkan')) {
+        el('btnKosongkan').addEventListener('click', () => {
+          if (!confirm('Kosongkan seluruh hasil ukur yang sudah dimasukkan? Tindakan ini tidak bisa dibatalkan.')) return;
+          hasil = {};
+          simpanDraftProses();
+          renderTabel(); renderFokus(); renderKeluaran();
+          setStatus('statusImpor', 'Seluruh hasil ukur dikosongkan.', 'warn');
+        });
+      }
+
+      if (el('modeTabel')) {
+        el('modeTabel').addEventListener('click', () => {
+          el('modeTabel').classList.add('active');
+          el('modeFokus').classList.remove('active');
+          el('tampilTabel').classList.add('active');
+          el('tampilFokus').classList.remove('active');
+        });
+      }
+
+      if (el('modeFokus')) {
+        el('modeFokus').addEventListener('click', () => {
+          el('modeFokus').classList.add('active');
+          el('modeTabel').classList.remove('active');
+          el('tampilFokus').classList.add('active');
+          el('tampilTabel').classList.remove('active');
+          renderFokus();
+        });
+      }
+    } catch (err) {
+      console.error('Error setting up event listeners:', err);
+    }
+  </script>
+
+  <script>
+    /* Halaman ini juga ditampilkan di dalam tab shell SUDESKA.
+       Saat di-embed, header halaman disembunyikan agar tidak dobel. */
+    if (window.self !== window.top) {
+      document.documentElement.classList.add('embedded');
+    }
+  </script>
+</body>
+</html>

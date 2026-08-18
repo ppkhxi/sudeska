@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rekap Tabel Final BA - SUDESKA</title>
+  <script src="lib/xlsx.full.min.js"></script>
+  <script src="lib/docx.umd.min.js"></script>
+  <script src="project_manager.js"></script>
+  <style>
+    :root {
+      --brand: #1a7f4b;
+      --brand-dark: #14633b;
+      --brand-soft: #eaf4ee;
+      --brand-line: #cbe3d5;
+      --ink: #1f2933;
+      --ink-soft: #4b5563;
+      --muted: #6b7280;
+      --line: #e3e7ea;
+      --field-line: #d3d9de;
+      --surface: #ffffff;
+      --canvas: #f5f7f6;
+      --ok: #14633b;
+      --warn: #b3261e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background: var(--canvas);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .card {
+      width: 100%;
+      background: transparent;
+    }
+
+    /* ---------- Page header ---------- */
+    .head {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .head::before {
+      content: "R";
+      display: grid; place-items: center;
+      width: 34px; height: 34px; flex-shrink: 0;
+      border-radius: 6px;
+      background: var(--brand); color: #fff;
+      font-size: 0.95rem; font-weight: 700;
+    }
+
+    .head h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .head p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* ---------- Body ---------- */
+    .body {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 24px 24px 40px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px 20px;
+      background: var(--surface);
+    }
+
+    .panel-title {
+      font-size: 0.8rem; font-weight: 700; color: var(--brand-dark);
+      text-transform: uppercase; letter-spacing: .4px;
+      margin: 0 0 14px; padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* ---------- File input ---------- */
+    input[type="file"] {
+      flex: 1 1 240px;
+      min-width: 200px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      color: var(--ink-soft);
+      border: 1px solid var(--field-line);
+      border-radius: 6px;
+      padding: 7px 10px;
+      background: #fff;
+    }
+
+    input[type="file"]::file-selector-button {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      background: var(--canvas);
+      border: 1px solid var(--field-line);
+      border-radius: 5px;
+      padding: 5px 12px;
+      margin-right: 10px;
+      cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button:hover {
+      background: #edf0f1;
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--brand);
+      border-radius: 6px;
+      padding: 8px 16px;
+      cursor: pointer;
+      color: #fff;
+      background: var(--brand);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.83rem;
+      transition: background-color .12s, border-color .12s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--brand-dark);
+      border-color: var(--brand-dark);
+    }
+
+    .btn.secondary {
+      background: #fff;
+      color: var(--ink-soft);
+      border-color: var(--field-line);
+    }
+
+    .btn.secondary:hover:not(:disabled) {
+      background: var(--canvas);
+      border-color: #bcc4cb;
+      color: var(--ink);
+    }
+
+    .btn:disabled {
+      background: var(--canvas);
+      border-color: var(--line);
+      color: #a3aab1;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      margin: 12px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .status {
+      margin: 0;
+      font-size: 0.83rem;
+      line-height: 1.6;
+      color: var(--ink-soft);
+    }
+
+    .status.ok { color: var(--ok); font-weight: 600; }
+    .status.warn { color: var(--warn); font-weight: 600; }
+
+    /* ---------- Table ---------- */
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      max-height: 420px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 0.79rem;
+      min-width: 860px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #eef1f3;
+      padding: 9px 12px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    td { color: var(--ink-soft); }
+
+    tbody tr:hover td { background: var(--brand-soft); }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--canvas);
+      color: var(--ink-soft);
+      z-index: 1;
+      font-weight: 600;
+      border-bottom: 1px solid var(--line);
+    }
+
+    @media (max-width: 640px) {
+      .head { padding: 12px 16px; }
+      .body { padding: 16px 16px 32px; }
+      .panel { padding: 14px 16px; }
+    }
+
+    /* Saat di-embed dalam shell SUDESKA, sembunyikan header agar tidak dobel */
+    html.embedded header, html.embedded .head { display: none; }
+    html.embedded .container, html.embedded .body { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <section class="head">
+      <div>
+        <h1>Rekap Tabel Final Berita Acara</h1>
+        <p>Upload export Kobo (XLSX), lalu download hasil tabel ringkas sesuai format BA.</p>
+      </div>
+    </section>
+
+    <section class="body">
+      <div class="panel">
+        <p class="panel-title">1. Pilih Project &amp; Unduhan</p>
+        <div class="row">
+          <div style="flex:1 1 300px">
+            <label for="pilihProject" style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:3px">Project</label>
+            <select id="pilihProject" style="width:100%; font-family:inherit; font-size:0.83rem; border:1px solid var(--field-line); border-radius:6px; padding:7px 9px">
+              <option value="">-- Pilih project dengan hasil --</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button id="btnDownload" class="btn secondary" type="button" disabled>Download XLSX Final</button>
+          <button id="btnDocx" class="btn secondary" type="button" disabled>Download DOCX BA</button>
+        </div>
+        <p class="hint">
+          Hasil dari petugas lapangan ditampilkan otomatis. Format output disamakan dengan BA. Catatan: kolom Hasil Supervisi mT/mS diisi Status Validasi dan Jarak (m).
+        </p>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">Status Proses</p>
+        <p id="status" class="status">Menunggu file export Kobo.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table id="previewTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let finalRows = [];
+    let naskahMetadata = {};
+    const BA_COLUMNS = [
+      'No',
+      'Nomor Titik / Patok',
+      'Instruksi Kerja mT',
+      'Instruksi Kerja mS',
+      'Hasil Penataan Batas mT',
+      'Hasil Penataan Batas mS',
+      'Hasil Supervisi Validasi',
+      'Hasil Supervisi Jarak',
+      'Keterangan'
+    ];
+
+    const NASKAH_FIELDS = [
+      'sudeska_project', 'naskah_judul', 'naskah_nama_pemegang', 'naskah_jenis_ps',
+      'naskah_luas_ha', 'naskah_panjang_m', 'naskah_fungsi_kawasan',
+      'naskah_bagian_hutan', 'naskah_kph', 'naskah_frasa_desa_kecamatan',
+      'naskah_desa', 'naskah_kecamatan', 'naskah_kabupaten', 'naskah_provinsi',
+      'naskah_inisial_pal', 'naskah_nama_pejabat', 'naskah_jabatan_pejabat',
+      'naskah_nip_pejabat', 'naskah_zona_utm', 'naskah_skala_peta',
+      'naskah_toleransi_m'
+    ];
+
+    const els = {
+      pilihProject: document.getElementById('pilihProject'),
+      file: document.getElementById('koboFile'),
+      btnProcess: document.getElementById('btnProcess'),
+      btnDownload: document.getElementById('btnDownload'),
+      btnDocx: document.getElementById('btnDocx'),
+      status: document.getElementById('status'),
+      thead: document.querySelector('#previewTable thead'),
+      tbody: document.querySelector('#previewTable tbody')
+    };
+
+    const toNumOrBlank = (v) => {
+      if (v === null || v === undefined || String(v).trim() === '') return '';
+      const n = Number(v);
+      return Number.isFinite(n) ? n : '';
+    };
+
+    const fmtCoord = (v) => {
+      if (v === '' || v === null || v === undefined) return '';
+      const n = Number(v);
+      return Number.isFinite(n) ? n.toFixed(2) : String(v);
+    };
+
+    const pick = (obj, keys, fallback = '') => {
+      for (const k of keys) {
+        if (Object.prototype.hasOwnProperty.call(obj, k)) {
+          const val = obj[k];
+          if (val !== null && val !== undefined && String(val).trim() !== '') {
+            return val;
+          }
+        }
+      }
+      return fallback;
+    };
+
+    const normalizeNomorTitik = (value) => {
+      const text = String(value ?? '').trim();
+      if (!text) return '';
+      return /^RB\.?/i.test(text) ? text.replace(/^RB\.?/i, 'RB.') : 'RB.' + text;
+    };
+
+    const normalizeKeterangan = (value, validasi) => {
+      if (validasi === 'Valid') return 'Sesuai';
+      const text = String(value ?? '').toLowerCase();
+      return text.includes('ppkh') ? 'Menyesuaikan Existing Pal Batas' : 'Menyesuaikan Existing Pal Batas';
+    };
+
+    function mapToFinalRows(rawRows) {
+      return rawRows.map((r, idx) => {
+        const nomorTitik = normalizeNomorTitik(pick(r, ['out_nomor_titik', 'pal_master'], ''));
+        const instruksiMt = toNumOrBlank(pick(r, ['out_instruksi_mt', 'x_insker'], ''));
+        const instruksiMs = toNumOrBlank(pick(r, ['out_instruksi_ms', 'y_insker'], ''));
+
+        // Jika out_penataan kosong (karena field hidden), fallback ke koordinat pelaksanaan final.
+        const penataanMt = toNumOrBlank(pick(r, ['out_penataan_mt', 'x_pelaksanaan_final'], ''));
+        const penataanMs = toNumOrBlank(pick(r, ['out_penataan_ms', 'y_pelaksanaan_final'], ''));
+
+        const rawValidasi = String(pick(r, ['out_validasi', 'status_final', 'status_awal'], '')).trim();
+        const supervisiMt = rawValidasi.toLowerCase() === 'valid' ? 'Valid' : 'Cek Validasi';
+        const supervisiMs = toNumOrBlank(pick(r, ['out_jarak', 'jarak_m', 'nilai_validasi_m'], ''));
+
+        const keterangan = normalizeKeterangan(pick(r, ['out_keterangan_laporan', 'status_final', 'Catatan Lapangan'], ''), supervisiMt);
+
+        return {
+          No: idx + 1,
+          'Nomor Titik / Patok': nomorTitik,
+          'Instruksi Kerja mT': fmtCoord(instruksiMt),
+          'Instruksi Kerja mS': fmtCoord(instruksiMs),
+          'Hasil Penataan Batas mT': fmtCoord(penataanMt),
+          'Hasil Penataan Batas mS': fmtCoord(penataanMs),
+          'Hasil Supervisi Validasi': supervisiMt,
+          'Hasil Supervisi Jarak': fmtCoord(supervisiMs),
+          Keterangan: keterangan
+        };
+      }).filter(r => String(r['Nomor Titik / Patok']).trim() !== '');
+    }
+
+    function renderPreview(rows) {
+      const headTop = [
+        'No',
+        'Nomor Titik / Patok',
+        'Instruksi Kerja',
+        'Instruksi Kerja',
+        'Hasil Penataan Batas',
+        'Hasil Penataan Batas',
+        'Hasil Supervisi',
+        'Hasil Supervisi',
+        'Keterangan'
+      ];
+      const headSub = ['', '', 'mT', 'mS', 'mT', 'mS', 'Validasi', 'Jarak', ''];
+
+      els.thead.innerHTML =
+        '<tr>' + headTop.map(h => `<th>${h}</th>`).join('') + '</tr>' +
+        '<tr>' + headSub.map(h => `<th>${h}</th>`).join('') + '</tr>';
+      els.tbody.innerHTML = rows.slice(0, 120).map(r =>
+        '<tr>' + BA_COLUMNS.map(h => `<td>${r[h] ?? ''}</td>`).join('') + '</tr>'
+      ).join('');
+    }
+
+    /* Metadata Instruksi Kerja bisa datang dalam beberapa bentuk berbeda:
+         1. kolom naskah_* pada baris data       -> export Kobo (prioritas utama)
+         2. key-value sheet "naskah_ba"          -> hasil tombol Download XLSX
+         3. key-value sheet "data_ik"            -> label Indonesia dari Setup Project
+         4. key-value sheet "placeholder"        -> kunci pendek dari Setup Project
+         5. pasangan name/default sheet "survey" -> XLSForm hasil generate
+       Semua ejaan kunci di atas dipetakan ke nama kanonik pada NASKAH_FIELDS. */
+    const NASKAH_ALIAS = {
+      'sudeska project': 'sudeska_project',
+      'nama project': 'sudeska_project',
+      'naskah judul': 'naskah_judul',
+      'judul': 'naskah_judul',
+      'judul ba': 'naskah_judul',
+      'naskah nama pemegang': 'naskah_nama_pemegang',
+      'nama pemegang': 'naskah_nama_pemegang',
+      'pemegang persetujuan': 'naskah_nama_pemegang',
+      'naskah jenis ps': 'naskah_jenis_ps',
+      'jenis ps': 'naskah_jenis_ps',
+      'naskah luas ha': 'naskah_luas_ha',
+      'luas insker ha': 'naskah_luas_ha',
+      'luas insker': 'naskah_luas_ha',
+      'naskah panjang m': 'naskah_panjang_m',
+      'panjang batas insker m': 'naskah_panjang_m',
+      'panjang insker': 'naskah_panjang_m',
+      'naskah fungsi kawasan': 'naskah_fungsi_kawasan',
+      'fungsi kawasan': 'naskah_fungsi_kawasan',
+      'naskah bagian hutan': 'naskah_bagian_hutan',
+      'bagian hutan': 'naskah_bagian_hutan',
+      'naskah kph': 'naskah_kph',
+      'kph': 'naskah_kph',
+      'kph wilayah kerja': 'naskah_kph',
+      'naskah frasa desa kecamatan': 'naskah_frasa_desa_kecamatan',
+      'frasa desa kecamatan': 'naskah_frasa_desa_kecamatan',
+      'desa kecamatan': 'naskah_frasa_desa_kecamatan',
+      'naskah desa': 'naskah_desa',
+      'desa': 'naskah_desa',
+      'naskah kecamatan': 'naskah_kecamatan',
+      'kecamatan': 'naskah_kecamatan',
+      'naskah kabupaten': 'naskah_kabupaten',
+      'kabupaten': 'naskah_kabupaten',
+      'naskah provinsi': 'naskah_provinsi',
+      'provinsi': 'naskah_provinsi',
+      'naskah inisial pal': 'naskah_inisial_pal',
+      'inisial pal': 'naskah_inisial_pal',
+      'inisial pal dari csv': 'naskah_inisial_pal',
+      'naskah nama pejabat': 'naskah_nama_pejabat',
+      'nama pejabat': 'naskah_nama_pejabat',
+      'kepala balai': 'naskah_nama_pejabat',
+      'naskah jabatan pejabat': 'naskah_jabatan_pejabat',
+      'jabatan pejabat': 'naskah_jabatan_pejabat',
+      'jabatan': 'naskah_jabatan_pejabat',
+      'naskah nip pejabat': 'naskah_nip_pejabat',
+      'nip': 'naskah_nip_pejabat',
+      'nip kepala balai': 'naskah_nip_pejabat',
+      'naskah zona utm': 'naskah_zona_utm',
+      'zona utm': 'naskah_zona_utm',
+      'utm zone': 'naskah_zona_utm',
+      'naskah skala peta': 'naskah_skala_peta',
+      'skala peta': 'naskah_skala_peta',
+      'naskah toleransi m': 'naskah_toleransi_m',
+      'toleransi m': 'naskah_toleransi_m',
+      'toleransi': 'naskah_toleransi_m'
+    };
+
+    function normalizeKey(value) {
+      return String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    /* Sapu seluruh sheet, ambil metadata yang tersimpan sebagai pasangan
+       kunci-nilai. Sheet data pengukuran dilewati supaya isi barisnya tidak
+       salah dikenali sebagai metadata. */
+    function collectKeyValueMetadata(workbook, skipSheetName) {
+      const nilai = {};
+      const sumber = {};
+      const dasarHukum = [];
+      let sheetDasarHukum = null;
+
+      workbook.SheetNames.forEach((name) => {
+        if (name === skipSheetName) return;
+        const aoa = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: '' });
+        if (!aoa.length) return;
+
+        // XLSForm: kunci ada di kolom "name", isinya di kolom "default"
+        const header = (aoa[0] || []).map(normalizeKey);
+        const kolomKunci = header.indexOf('name');
+        const kolomNilai = header.indexOf('default');
+        const pasangan = (kolomKunci !== -1 && kolomNilai !== -1)
+          ? aoa.slice(1).map((row) => [row[kolomKunci], row[kolomNilai]])
+          : aoa.map((row) => [row[0], row[1]]);
+
+        pasangan.forEach((pair) => {
+          const kunci = normalizeKey(pair[0]);
+          const isi = String(pair[1] ?? '').trim();
+          if (!kunci || isi === '') return;
+
+          const dh = kunci.match(/^(?:naskah )?dasar hukum (\d+)$/);
+          if (dh) {
+            // dasar hukum diambil dari satu sheet saja supaya urutannya utuh
+            if (sheetDasarHukum === null) sheetDasarHukum = name;
+            if (sheetDasarHukum === name) dasarHukum.push({ urut: Number(dh[1]), isi: isi });
+            return;
+          }
+
+          const field = NASKAH_ALIAS[kunci];
+          if (field && nilai[field] === undefined) {
+            nilai[field] = isi;
+            sumber[field] = name;
+          }
+        });
+      });
+
+      dasarHukum.sort((a, b) => a.urut - b.urut);
+      const sudahAda = {};
+      const daftarDasarHukum = dasarHukum
+        .map((d) => d.isi)
+        .filter((v) => (sudahAda[v] ? false : (sudahAda[v] = true)));
+
+      return { nilai: nilai, sumber: sumber, dasar_hukum: daftarDasarHukum };
+    }
+
+    function readNaskahMetadata(rawRows, workbook, dataSheetName) {
+      const first = rawRows.find((row) => NASKAH_FIELDS.some((key) => String(row[key] ?? '').trim() !== '')) || {};
+      const metadata = {};
+      NASKAH_FIELDS.forEach((key) => { metadata[key] = first[key] ?? ''; });
+      metadata.naskah_sumber = 'kolom export Kobo';
+
+      // Urutkan menurut angka, bukan abjad. Urutan abjad membuat _10 dan _11
+      // menyelip tepat setelah _1, sehingga daftar dasar hukum jadi kacau.
+      const dasarHukum = Object.keys(first)
+        .map((key) => ({ key: key, cocok: key.match(/^naskah_dasar_hukum_(\d+)$/) }))
+        .filter((d) => d.cocok && String(first[d.key] ?? '').trim() !== '')
+        .sort((a, b) => Number(a.cocok[1]) - Number(b.cocok[1]))
+        .map((d) => first[d.key]);
+      metadata.naskah_dasar_hukum = dasarHukum;
+
+      // Export Kobo tidak selalu membawa kolom naskah_*. Lengkapi dari sheet
+      // key-value bawaan workbook Setup Project bila masih ada yang kosong.
+      if (workbook) {
+        const cadangan = collectKeyValueMetadata(workbook, dataSheetName);
+        NASKAH_FIELDS.forEach((key) => {
+          if (String(metadata[key] ?? '').trim() === '' && cadangan.nilai[key] !== undefined) {
+            metadata[key] = cadangan.nilai[key];
+            if (key === 'naskah_judul') metadata.naskah_sumber = 'sheet ' + cadangan.sumber[key];
+          }
+        });
+        if (metadata.naskah_dasar_hukum.length === 0) {
+          metadata.naskah_dasar_hukum = cadangan.dasar_hukum;
+        }
+      }
+      return metadata;
+    }
+
+    function findDataSheet(workbook) {
+      const candidates = workbook.SheetNames.map((name) => {
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[name], { defval: '' });
+        const score = rows.length && rows.some((row) =>
+          ['out_nomor_titik', 'pal_master', 'out_instruksi_mt', 'x_insker'].some((key) => Object.prototype.hasOwnProperty.call(row, key))
+        ) ? 1 : 0;
+        return { name, rows, score };
+      });
+      return candidates.sort((a, b) => b.score - a.score)[0] || { name: '', rows: [] };
+    }
+
+    function downloadFinal(rows) {
+      const aoa = [
+        ['No', 'Nomor Titik / Patok', 'Instruksi Kerja', '', 'Hasil Penataan Batas', '', 'Hasil Supervisi', '', 'Keterangan'],
+        ['', '', 'mT', 'mS', 'mT', 'mS', 'Validasi', 'Jarak', '']
+      ];
+      rows.forEach((r) => {
+        aoa.push(BA_COLUMNS.map((k) => r[k] ?? ''));
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+        { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
+        { s: { r: 0, c: 2 }, e: { r: 0, c: 3 } },
+        { s: { r: 0, c: 4 }, e: { r: 0, c: 5 } },
+        { s: { r: 0, c: 6 }, e: { r: 0, c: 7 } },
+        { s: { r: 0, c: 8 }, e: { r: 1, c: 8 } }
+      ];
+      ws['!cols'] = [
+        { wch: 6 },
+        { wch: 20 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 18 },
+        { wch: 18 },
+        { wch: 16 },
+        { wch: 16 },
+        { wch: 56 }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'tabel_final_ba');
+
+      const naskahRows = [['field', 'nilai']];
+      NASKAH_FIELDS.forEach((key) => naskahRows.push([key, naskahMetadata[key] ?? '']));
+      (naskahMetadata.naskah_dasar_hukum || []).forEach((value, index) => {
+        naskahRows.push(['naskah_dasar_hukum_' + (index + 1), value]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(naskahRows), 'naskah_ba');
+
+      const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'tabel_final_berita_acara.xlsx';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function naskahValue(key) {
+      return String(naskahMetadata[key] ?? '').trim();
+    }
+
+    function downloadDocx(rows) {
+      if (!window.docx) {
+        els.status.className = 'status warn';
+        els.status.textContent = 'Library DOCX belum termuat. Periksa koneksi internet lalu refresh halaman.';
+        return;
+      }
+
+      const {
+        Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow,
+        TableCell, WidthType, AlignmentType, BorderStyle, Footer, PageNumber
+      } = window.docx;
+      const title = (naskahValue('naskah_judul') || 'BERITA ACARA').toUpperCase();
+      const dasarHukum = naskahMetadata.naskah_dasar_hukum || [];
+      const paragraph = (text, options = {}) => new Paragraph({
+        alignment: AlignmentType.JUSTIFIED,
+        spacing: { line: 300, after: 60 },
+        ...options,
+        children: options.children || [new TextRun(String(text || ''))]
+      });
+      const centered = (text, options = {}) => paragraph(text, { alignment: AlignmentType.CENTER, ...options });
+      const tableParagraph = (text, options = {}) => paragraph(text, {
+        spacing: { line: 240, after: 0 },
+        ...options,
+        children: options.children || [new TextRun({ text: String(text || ''), size: 20 })]
+      });
+      const boldLine = (label, value) => paragraph('', {
+        children: [new TextRun({ text: label + ': ', bold: true }), new TextRun(String(value || ''))]
+      });
+      const numbered = (items, start = 1) => items.map((text, index) => paragraph('', {
+        indent: { left: 720, hanging: 360 },
+        children: [new TextRun({ text: (start + index) + '. ', bold: true }), new TextRun(String(text))]
+      }));
+      const boundaryStats = rows.reduce((stats, row) => {
+        const text = String(row.Keterangan || '').toLowerCase();
+        if (text.includes('batas luar')) stats.luar++;
+        else if (text.includes('ppkh')) stats.ppkh++;
+        else if (text.includes('batas sendiri') || text.includes('sendiri')) stats.sendiri++;
+        return stats;
+      }, { luar: 0, ppkh: 0, sendiri: 0 });
+      const tableRows = [
+        new TableRow({ children: [
+          new TableCell({ rowSpan: 2, children: [tableParagraph('No', { alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'No', bold: true, size: 20 })] })] }),
+          new TableCell({ rowSpan: 2, children: [tableParagraph('Nomor Titik / Patok', { alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Nomor Titik / Patok', bold: true, size: 20 })] })] }),
+          new TableCell({ columnSpan: 2, children: [tableParagraph('Instruksi Kerja', { alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Instruksi Kerja', bold: true, size: 20 })] })] }),
+          new TableCell({ columnSpan: 2, children: [tableParagraph('Hasil Penataan Batas', { alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Hasil Penataan Batas', bold: true, size: 20 })] })] }),
+          new TableCell({ columnSpan: 2, children: [tableParagraph('Hasil Supervisi', { alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Hasil Supervisi', bold: true, size: 20 })] })] }),
+          new TableCell({ rowSpan: 2, children: [tableParagraph('Keterangan', { alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Keterangan', bold: true, size: 20 })] })] })
+        ] }),
+        new TableRow({ children: ['mT', 'mS', 'mT', 'mS', 'Validasi', 'Jarak'].map((column) => new TableCell({ children: [tableParagraph(column, { alignment: AlignmentType.CENTER, children: [new TextRun({ text: column, bold: true, size: 20 })] })] })) })
+      ].concat(rows.map((row) => new TableRow({
+        children: BA_COLUMNS.map((column) => new TableCell({ children: [tableParagraph(String(row[column] ?? ''))] }))
+      })));
+      const pejabatBlocks = Array.from({ length: 4 }, (_, index) => [
+        paragraph((index + 1) + '.   Nama                 :'),
+        paragraph('     NIP                  :'),
+        paragraph('     Jabatan              :'),
+        paragraph('')
+      ]).flat();
+      const noBorders = {
+        top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE },
+        left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE },
+        insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE }
+      };
+      const lokasiTable = new Table({
+        width: { size: 55, type: WidthType.PERCENTAGE },
+        borders: noBorders,
+        rows: [
+          ['Dibuat di', 'Yogyakarta'],
+          ['Pada tanggal', '']
+        ].map((row) => new TableRow({
+          children: [
+            new TableCell({ children: [paragraph(row[0] + '          :')] }),
+            new TableCell({ children: [paragraph(row[1])] })
+          ]
+        }))
+      });
+      const timTable = new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: noBorders,
+        rows: [1, 2, 3, 4].map((number) => new TableRow({
+          children: [
+            new TableCell({ children: [paragraph(number + '.')] }),
+            new TableCell({ children: [paragraph(':')] }),
+            new TableCell({ children: [paragraph(number + '.   ................')] })
+          ]
+        }))
+      });
+
+      const children = [
+        centered('BERITA ACARA', { heading: HeadingLevel.HEADING_1, spacing: { after: 80 }, children: [new TextRun({ text: 'BERITA ACARA', bold: true, size: 28 })] }),
+        centered('Nomor : ${nomor_naskah}'),
+        centered('TENTANG', { children: [new TextRun({ text: 'TENTANG', bold: true, size: 24 })] }),
+        centered('SUPERVISI DAN PENGAWASAN', { children: [new TextRun({ text: 'SUPERVISI DAN PENGAWASAN', bold: true, size: 24 })] }),
+        centered('PENANDAAN BATAS AREAL IZIN PEMANFAATAN PERHUTANAN SOSIAL', { children: [new TextRun({ text: 'PENANDAAN BATAS AREAL IZIN PEMANFAATAN PERHUTANAN SOSIAL', bold: true, size: 24 })] }),
+        centered('ATAS NAMA ' + naskahValue('naskah_nama_pemegang').toUpperCase()),
+        centered('DI KABUPATEN ' + naskahValue('naskah_kabupaten').toUpperCase() + ' PROVINSI ' + naskahValue('naskah_provinsi').toUpperCase()),
+        paragraph('Pada hari ini, tanggal ................ bulan ................ tahun ................, kami yang bertanda tangan di bawah ini:'),
+        ...pejabatBlocks,
+        paragraph('Berdasarkan:', { children: [new TextRun({ text: 'Berdasarkan:', bold: true })] }),
+        ...(dasarHukum.length ? numbered(dasarHukum.map((value) => String(value).trim().replace(/[.;]+$/, '') + ';')) : numbered(['-'])),
+        paragraph('Telah selesai melaksanakan supervisi dan pengawasan terhadap ' + title + ' dengan hasil sebagai berikut:'),
+        ...numbered([
+          'Pelaksanaan supervisi dan pengawasan dilaksanakan selama ........ (........) hari pada tanggal ........ .',
+          'Koordinat hasil supervisi dan pengawasan penandaan batas adalah sebagaimana tabel berikut:'
+        ]),
+        new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.SINGLE }, bottom: { style: BorderStyle.SINGLE }, left: { style: BorderStyle.SINGLE }, right: { style: BorderStyle.SINGLE }, insideHorizontal: { style: BorderStyle.SINGLE }, insideVertical: { style: BorderStyle.SINGLE } }, rows: tableRows }),
+        ...numbered([
+          'Perbedaan titik koordinat yang direncanakan dengan hasil pengukuran serta supervisi sebagaimana tabel di atas menjadi bahan evaluasi sesuai toleransi dan keterangan validasi pada setiap titik.',
+          'Hasil perhitungan dan pengolahan data ' + title + ' adalah seluas ' + naskahValue('naskah_luas_ha') + ' Hektar.',
+          'Panjang batas hasil pengukuran adalah ' + naskahValue('naskah_panjang_m') + ' meter dengan rincian berdasarkan klasifikasi titik pada tabel sebagai berikut:',
+          'Batas luar kawasan hutan: ' + boundaryStats.luar + ' titik.',
+          'Batas sekutu/PPKH: ' + boundaryStats.ppkh + ' titik.',
+          'Batas sendiri: ' + boundaryStats.sendiri + ' titik.',
+          'Tanda batas yang dibuat dan dipasang di lapangan adalah pal batas sesuai ketentuan teknis pelaksanaan penandaan batas Perhutanan Sosial.'
+        ], 3),
+        paragraph('', {
+          pageBreakBefore: true,
+          indent: { left: 720, hanging: 360 },
+          children: [
+            new TextRun({ text: '10. ', bold: true }),
+            new TextRun('Atas dasar ini, pelaksanaan penandaan batas yang menggunakan alat GNSS tipe mapping dalam pengukurannya di lapangan diperkenankan sesuai dengan ketentuan teknis yang berlaku.')
+          ]
+        }),
+        paragraph('Demikian Berita Acara ini dibuat untuk dipergunakan sebagaimana mestinya.'),
+        lokasiTable,
+        centered('Tim Supervisi dan Pengawasan Penataan Batas'),
+        timTable,
+        centered('Pendamping :\n(Pelaksana Penataan Batas)'),
+        centered('Ketua'),
+        centered('Mengetahui:'),
+        centered((naskahValue('naskah_jabatan_pejabat') || 'Kepala Balai').replace(/,?$/, ',')),
+        paragraph(''),
+        paragraph(''),
+        centered('${ttd_pengirim2}'),
+        paragraph(''),
+        paragraph(''),
+        centered(naskahValue('naskah_nama_pejabat')),
+        centered('NIP. ' + naskahValue('naskah_nip_pejabat'))
+      ];
+
+      const doc = new Document({
+        styles: {
+          default: {
+            document: {
+              run: { font: 'Times New Roman', size: 24, color: '000000' },
+              paragraph: { spacing: { line: 300, after: 60 } }
+            }
+          }
+        },
+        sections: [{
+          properties: {
+            page: {
+              margin: { top: 1701, right: 1701, bottom: 1701, left: 1985 }
+            }
+          },
+          footers: {
+            default: new Footer({
+              children: [new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                children: [new TextRun({ text: 'Halaman ', size: 20 }), new TextRun({ children: [PageNumber.CURRENT], size: 20 })]
+              })]
+            })
+          },
+          children
+        }]
+      });
+      Packer.toBlob(doc).then((blob) => {
+        const a = window.document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'berita_acara_sudeska.docx';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+    }
+
+    async function processFile() {
+      const file = els.file.files && els.file.files[0];
+      if (!file) {
+        els.status.className = 'status warn';
+        els.status.textContent = 'Pilih dulu file export Kobo (XLSX).';
+        return;
+      }
+
+      try {
+        els.status.className = 'status';
+        els.status.textContent = 'Memproses file...';
+
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const source = findDataSheet(wb);
+        const rawRows = source.rows;
+        naskahMetadata = readNaskahMetadata(rawRows, wb, source.name);
+
+        finalRows = mapToFinalRows(rawRows);
+        renderPreview(finalRows);
+
+        els.btnDownload.disabled = finalRows.length === 0;
+        els.btnDocx.disabled = finalRows.length === 0 || !naskahMetadata.naskah_judul;
+        if (finalRows.length === 0) {
+          els.status.className = 'status warn';
+          els.status.textContent = 'Data tidak terbaca. Pastikan file adalah export hasil submit Kobo.';
+          return;
+        }
+
+        els.status.className = 'status ok';
+        const metadataStatus = naskahMetadata.naskah_judul
+          ? ' Metadata naskah terbaca dari ' + naskahMetadata.naskah_sumber + '.'
+          : ' Metadata naskah belum ditemukan - dicari pada kolom naskah_* dan sheet naskah_ba / data_ik / placeholder / survey. Tombol DOCX terkunci.';
+        els.status.textContent = `Sukses: ${finalRows.length} baris siap diunduh sebagai tabel final BA.${metadataStatus}`;
+      } catch (err) {
+        console.error(err);
+        els.status.className = 'status warn';
+        els.status.textContent = 'Gagal memproses file. Cek format file export Kobo Anda.';
+      }
+    }
+
+    /* === Project Selection === */
+    let rencanaSelected = null;
+    let hasilSelected = [];
+
+    function updateProjectSelector() {
+      const opts = ['<option value="">-- Pilih project dengan hasil --</option>'];
+
+      // Coba query server dulu
+      fetch('/api', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ aksi: 'list_project' })
+      }).then(r => r.json()).then(j => {
+        if (j && j.ok && j.projects && j.projects.length > 0) {
+          opts.length = 1; // Clear tapi keep header
+          j.projects.forEach(p => {
+            opts.push('<option value="' + aman(p.slug) + '">' + aman(p.judul) + '</option>');
+          });
+          els.pilihProject.innerHTML = opts.join('');
+          return;
+        }
+        // Fallback ke localStorage
+        loadFromLocalStorage();
+      }).catch(loadFromLocalStorage);
+
+      function loadFromLocalStorage() {
+        opts.length = 1; // Reset
+        const projects = ProjectManager.list();
+        projects.forEach(p => {
+          opts.push('<option value="' + aman(p.slug) + '">' + aman(p.judul) + '</option>');
+        });
+        els.pilihProject.innerHTML = opts.join('');
+      }
+    }
+
+    async function loadProjectFromSelector() {
+      const slug = els.pilihProject.value;
+      if (!slug) {
+        rencanaSelected = null;
+        hasilSelected = [];
+        els.status.textContent = 'Belum ada project terpilih.';
+        els.tbody.innerHTML = '';
+        els.thead.innerHTML = '';
+        els.btnDownload.disabled = true;
+        els.btnDocx.disabled = true;
+        return;
+      }
+
+      const proj = ProjectManager.get(slug);
+      if (!proj) {
+        els.status.textContent = 'Project tidak ditemukan';
+        return;
+      }
+
+      rencanaSelected = proj;
+
+      // Ambil hasil dari server
+      try {
+        const r = await fetch('/api', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ aksi: 'ambil_hasil', p: slug })
+        });
+        const j = await r.json();
+        hasilSelected = (j && j.hasil) || [];
+      } catch (e) {
+        hasilSelected = [];
+      }
+
+      // Generate BA tabel dari rencana + hasil
+      generateBAFromProject(rencanaSelected, hasilSelected);
+    }
+
+    function generateBAFromProject(proj, hasil) {
+      if (!proj || !proj.titik) {
+        els.status.textContent = 'Data project tidak lengkap';
+        return;
+      }
+
+      finalRows = [];
+      let noAcuan = 0;
+
+      proj.titik.forEach((titik, idx) => {
+        const hasilTitik = hasil.find(h => String(h.no_urut) === String(titik.no_urut));
+        noAcuan++;
+
+        finalRows.push([
+          noAcuan,
+          titik.pal || titik.no_urut,
+          titik.x_insker || '',
+          titik.y_insker || '',
+          (hasilTitik && hasilTitik.x) || '',
+          (hasilTitik && hasilTitik.y) || '',
+          (hasilTitik && hasilTitik.status) || '',
+          (hasilTitik && hasilTitik.jarak) ? Number(hasilTitik.jarak).toFixed(3) : '',
+          (hasilTitik && hasilTitik.catatan) || ''
+        ]);
+      });
+
+      naskahMetadata = proj.meta || {};
+
+      // Render table
+      const headTop = BA_COLUMNS;
+      const headSub = ['', '', 'mT', 'mS', 'mT', 'mS', 'Validasi', 'Jarak', ''];
+      els.thead.innerHTML =
+        '<tr>' + headTop.map(h => `<th>${h}</th>`).join('') + '</tr>' +
+        '<tr>' + headSub.map(h => `<th>${h}</th>`).join('') + '</tr>';
+      els.tbody.innerHTML = finalRows.slice(0, 120).map((r, i) =>
+        '<tr><td>' + BA_COLUMNS.map((h, j) => r[j] ?? '').join('</td><td>') + '</td></tr>'
+      ).join('');
+
+      els.status.textContent = `Project: ${proj.judul} – ${finalRows.length} titik (${hasil.length} sudah masuk)`;
+      els.btnDownload.disabled = false;
+      els.btnDocx.disabled = false;
+    }
+
+    function aman(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // Project selector
+    if (els.pilihProject) {
+      els.pilihProject.addEventListener('change', loadProjectFromSelector);
+      updateProjectSelector();
+
+      // Auto-update dropdown saat project baru di-generate di Menu 1
+      window.addEventListener('storage', (e) => {
+        if (e.key && e.key.startsWith('SUDESKA_PROJECTS')) {
+          updateProjectSelector();
+        }
+      });
+    }
+
+    try {
+      if (els.btnProcess) els.btnProcess.addEventListener('click', processFile);
+      if (els.btnDownload) els.btnDownload.addEventListener('click', () => downloadFinal(finalRows));
+      if (els.btnDocx) els.btnDocx.addEventListener('click', () => downloadDocx(finalRows));
+    } catch (err) {
+      console.error('Error setting up event listeners:', err);
+    }
+  </script>
+
+  <script>
+    /* Halaman ini juga ditampilkan di dalam tab shell SUDESKA.
+       Saat di-embed, header halaman disembunyikan agar tidak dobel. */
+    if (window.self !== window.top) {
+      document.documentElement.classList.add('embedded');
+    }
+  </script>
+</body>
+</html>
