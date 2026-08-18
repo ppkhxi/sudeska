@@ -459,6 +459,7 @@
     </section>
   </main>
 
+  <script src="api-config.js"></script>
   <script>
     /* ===================================================================
        SUDESKA - Proses Hasil Ukur
@@ -1386,27 +1387,22 @@
 
     /* === Project Selection dari Dropdown === */
 
-    function updateProjectSelector() {
+    async function updateProjectSelector() {
       const selector = el('pilihProject');
       const opts = ['<option value="">-- Pilih project dari Setup --</option>'];
 
-      // Coba query server dulu
-      fetch('/api', {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ aksi: 'list_project' })
-      }).then(r => r.json()).then(j => {
-        if (j && j.ok && j.projects && j.projects.length > 0) {
-          opts.length = 1; // Clear tapi keep header
-          j.projects.forEach(p => {
-            opts.push('<option value="' + aman(p.slug) + '">' + aman(p.judul) + '</option>');
-          });
-          selector.innerHTML = opts.join('');
-          return;
-        }
-        // Fallback ke localStorage
-        loadFromLocalStorage();
-      }).catch(loadFromLocalStorage);
+      // Query Google Apps Script API
+      const j = await api_listProject();
+      if (j && j.ok && j.projects && j.projects.length > 0) {
+        opts.length = 1; // Clear tapi keep header
+        j.projects.forEach(p => {
+          opts.push('<option value="' + aman(p.slug) + '">' + aman(p.nama) + '</option>');
+        });
+        selector.innerHTML = opts.join('');
+        return;
+      }
+      // Fallback ke localStorage
+      loadFromLocalStorage();
 
       function loadFromLocalStorage() {
         opts.length = 1; // Reset
