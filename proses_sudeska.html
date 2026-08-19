@@ -1512,7 +1512,7 @@
         segarkanMonitor();
       } catch (e) {
         setStatus('statusForm',
-          'Tidak bisa menghubungi server. Pastikan SUDESKA dijalankan lewat JALANKAN SUDESKA.bat, bukan dibuka sebagai berkas.',
+          'Gagal menghubungi server. Pastikan backend Node.js berjalan di localhost:3000',
           'warn');
       }
     }
@@ -1540,7 +1540,7 @@
         hasilServer = j.hasil || [];
         renderMonitor(j.jumlahTitik);
       } catch (e) {
-        setStatus('statusMonitor', 'Server tidak terjangkau saat menyegarkan.', 'warn');
+        setStatus('statusMonitor', 'Server tidak terjangkau. Pastikan backend berjalan di localhost:3000', 'warn');
       }
     }
 
