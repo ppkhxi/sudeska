@@ -13,7 +13,7 @@ async function callAPI(aksi, params = {}) {
 
     console.log('🔵 API Request:', aksi, params);
 
-    const response = await fetch(API_ENDPOINT, {
+    const response = await fetch(API_ENDPOINT + '/api/' + aksi, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
