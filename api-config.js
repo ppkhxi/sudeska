@@ -1,7 +1,7 @@
 // API Configuration
 // Google Apps Script Backend Endpoint
 
-const API_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxYJmXGWEJCrjWWTfO0Dh8EIdarOumuQ3wT4ouA1A5Z-T86jwaIUS2FffTBxCnCSWcp/exec';
+const API_ENDPOINT = 'http://localhost:3000';
 
 // API Call Helper
 async function callAPI(aksi, params = {}) {
