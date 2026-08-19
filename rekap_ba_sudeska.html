@@ -278,7 +278,6 @@
     </section>
   </main>
 
-  <script src="api-config.js"></script>
   <script>
     let finalRows = [];
     let naskahMetadata = {};
@@ -892,9 +891,14 @@
 
       rencanaSelected = proj;
 
-      // Ambil hasil dari Google Apps Script API
+      // Ambil hasil dari server
       try {
-        const j = await api_ambilHasil(slug);
+        const r = await fetch('/api', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ aksi: 'ambil_hasil', p: slug })
+        });
+        const j = await r.json();
         hasilSelected = (j && j.hasil) || [];
       } catch (e) {
         hasilSelected = [];

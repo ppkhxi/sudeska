@@ -160,7 +160,6 @@
   </main>
 </div>
 
-<script src="api-config.js"></script>
 <script>
 /* =====================================================================
    SUDESKA - Form Petugas Lapangan
@@ -251,10 +250,16 @@ async function muatRencana() {
     return gagal('Tautan tidak menyebutkan project. Alamat harus memuat bagian ?p=nama_project.');
   }
 
-  // Coba ambil versi terbaru dari Google Apps Script; kalau gagal, pakai salinan
+  // Coba ambil versi terbaru dari server; kalau gagal, pakai salinan
   // yang sudah tersimpan di perangkat supaya tetap bisa dipakai offline.
   try {
-    const j = await api_ambilProject(SLUG, 'petugas');
+    var r = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi: 'ambil_project', p: SLUG, mode: 'petugas' }),
+      cache: 'no-store'
+    });
+    var j = await r.json();
     if (j && j.ok && j.project && j.project.titik && j.project.titik.length) {
       rencana = j.project;
       try { localStorage.setItem(kunciRencana(), JSON.stringify(rencana)); } catch (e) {}
@@ -513,28 +518,27 @@ async function kirimTertunda(diminta) {
   });
 
   try {
-    var diterima = 0;
-    // Send each entry to Google Apps Script
-    for (var i = 0; i < muatan.length; i++) {
-      var hasil = muatan[i];
-      var j = await api_simpanHasil(SLUG, hasil);
-      if (j && j.ok) {
-        diterima++;
-        var no = hasil.no_urut;
-        // Tandai terkirim hanya jika isianya belum berubah
-        if (sidik(no) === sidikSaatKirim[no]) {
-          isi[no].terkirim = true;
-          isi[no].sidikTerkirim = sidikSaatKirim[no];
+    var r = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi: 'kirim_hasil', slug: SLUG, regu: REGU, isian: muatan })
+    });
+    var j = await r.json();
+    if (j && j.ok) {
+      (j.putusan || []).forEach(function (p) {
+        if (!isi[p.no_urut]) return;
+        // Hanya tandai terkirim bila isiannya belum berubah sejak dikirim.
+        if (sidik(p.no_urut) === sidikSaatKirim[p.no_urut]) {
+          isi[p.no_urut].terkirim = true;
+          isi[p.no_urut].sidikTerkirim = sidikSaatKirim[p.no_urut];
         }
-      }
-    }
-    simpanIsi();
-    if (diterima > 0) {
+      });
+      simpanIsi();
       el('pesanKirim').className = 'pesan ok';
-      el('pesanKirim').textContent = diterima + ' titik tercatat di server.';
+      el('pesanKirim').textContent = j.diterima + ' titik tercatat di operator.';
     } else {
       el('pesanKirim').className = 'pesan warn';
-      el('pesanKirim').textContent = 'Gagal mengirim. Entri tetap tersimpan di perangkat.';
+      el('pesanKirim').textContent = 'Ditolak server: ' + ((j && j.pesan) || 'sebab tidak diketahui') + '. Entri tetap tersimpan di perangkat.';
     }
   } catch (e) {
     el('pesanKirim').className = 'pesan tunda';

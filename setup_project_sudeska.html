@@ -558,7 +558,6 @@
 
 </div><!-- /container -->
 
-<script src="api-config.js"></script>
 <script>
 'use strict';
 
@@ -1467,16 +1466,12 @@ async function generate() {
       }))
     };
 
-    // Daftar project ke Google Apps Script
-    const projectData = {
-      slug: muatan.slug,
-      nama: muatan.judul,
-      pemegang: muatan.meta.pemegang,
-      zona: muatan.zona,
-      tolM: muatan.tolM,
-      titik: muatan.titik
-    };
-    const j = await api_daftarProject(projectData);
+    const r = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(muatan)
+    });
+    const j = await r.json();
 
     updateProjectSelector();
 
